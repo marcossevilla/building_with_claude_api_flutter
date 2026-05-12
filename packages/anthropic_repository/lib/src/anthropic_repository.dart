@@ -27,10 +27,10 @@ enum AnthropicModel {
 class AnthropicRepository {
   /// {@macro anthropic_repository}
   const AnthropicRepository({
-    required this.systemPrompt,
     required AnthropicClient client,
     this.model = AnthropicModel.sonnet,
     this.maxTokens = 1000,
+    this.systemPrompt,
   }) : _client = client;
 
   final AnthropicClient _client;
@@ -42,10 +42,12 @@ class AnthropicRepository {
   final int maxTokens;
 
   /// The system prompt to guide the assistant's behavior and responses.
-  final String systemPrompt;
+  final String? systemPrompt;
 
   /// Converts the system prompt string into a [SystemPrompt] for API requests.
-  SystemPrompt get system => SystemPrompt.text(systemPrompt);
+  SystemPrompt? get system {
+    return systemPrompt != null ? SystemPrompt.text(systemPrompt!) : null;
+  }
 
   /// Adds a user message to the conversation.
   Future<void> addUserMessage({
@@ -85,6 +87,7 @@ class AnthropicRepository {
   Future<String> chat({
     required List<InputMessage> messages,
     double temperature = 0.0,
+    List<String>? stopSequences,
   }) async {
     final response = await _client.messages.create(
       MessageCreateRequest(
@@ -93,8 +96,33 @@ class AnthropicRepository {
         messages: messages,
         maxTokens: maxTokens,
         temperature: temperature,
+        stopSequences: stopSequences,
       ),
     );
     return response.text;
+  }
+
+  /// Sends a chat and receives a stream of responses from the assistant.
+  Stream<String> chatStream({
+    required List<InputMessage> messages,
+    double temperature = 0.0,
+    List<String>? stopSequences,
+  }) async* {
+    final events = _client.messages.createStream(
+      MessageCreateRequest(
+        model: model.name,
+        system: system,
+        messages: messages,
+        maxTokens: maxTokens,
+        temperature: temperature,
+        stopSequences: stopSequences,
+      ),
+    );
+
+    await for (final event in events) {
+      if (event is! ContentBlockDeltaEvent) continue;
+      final delta = event.delta;
+      if (delta is TextDelta) yield delta.text;
+    }
   }
 }
