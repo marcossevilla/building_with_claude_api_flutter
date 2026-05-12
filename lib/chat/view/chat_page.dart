@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:anthropic_repository/anthropic_repository.dart' hide Container;
+import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/chat/chat.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -27,22 +27,29 @@ class ChatView extends StatefulWidget {
 }
 
 class _ChatViewState extends State<ChatView> {
-  final _controller = TextEditingController();
-  final _scrollController = ScrollController();
+  late final TextEditingController textController;
+  late final ScrollController scrollController;
+
+  @override
+  void initState() {
+    super.initState();
+    textController = TextEditingController();
+    scrollController = ScrollController();
+  }
 
   @override
   void dispose() {
-    _controller.dispose();
-    _scrollController.dispose();
+    textController.dispose();
+    scrollController.dispose();
     super.dispose();
   }
 
-  void _scrollToBottom() {
+  void scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
+      if (scrollController.hasClients) {
         unawaited(
-          _scrollController.animateTo(
-            _scrollController.position.maxScrollExtent,
+          scrollController.animateTo(
+            scrollController.position.maxScrollExtent,
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOut,
           ),
@@ -60,7 +67,7 @@ class _ChatViewState extends State<ChatView> {
             const SnackBar(content: Text('Something went wrong.')),
           );
         }
-        _scrollToBottom();
+        scrollToBottom();
       },
       child: Scaffold(
         appBar: AppBar(title: const Text('Chat')),
@@ -73,12 +80,14 @@ class _ChatViewState extends State<ChatView> {
                   if (state.messages.isEmpty) {
                     return const Center(child: Text('Start a conversation'));
                   }
+
                   return ListView.builder(
-                    controller: _scrollController,
+                    controller: scrollController,
                     padding: const EdgeInsets.all(16),
                     itemCount: state.messages.length,
-                    itemBuilder: (context, index) =>
-                        _MessageBubble(message: state.messages[index]),
+                    itemBuilder: (context, index) => MessageBubble(
+                      message: state.messages[index],
+                    ),
                   );
                 },
               ),
@@ -95,21 +104,15 @@ class _ChatViewState extends State<ChatView> {
             BlocBuilder<ChatBloc, ChatState>(
               buildWhen: (prev, curr) => prev.status != curr.status,
               builder: (context, state) {
-                return _ChatInput(
-                  controller: _controller,
+                return ChatInput(
+                  controller: textController,
                   isLoading: state.status == ChatStatus.loading,
                   onSubmit: () {
-                    final text = _controller.text.trim();
+                    final text = textController.text.trim();
                     if (text.isEmpty) return;
-                    _controller.clear();
+                    textController.clear();
 
-                    final bloc = context.read<ChatBloc>();
-                    final updatedMessages = [
-                      ...bloc.state.messages,
-                      InputMessage.user(text),
-                    ];
-
-                    bloc
+                    context.read<ChatBloc>()
                       ..add(MessageAdded.user(text))
                       ..add(const ChatSubmitted());
                   },
@@ -123,21 +126,26 @@ class _ChatViewState extends State<ChatView> {
   }
 }
 
-class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message});
+class MessageBubble extends StatelessWidget {
+  @visibleForTesting
+  const MessageBubble({required this.message, super.key});
 
   final InputMessage message;
 
-  String get _text => switch (message.content) {
-    TextMessageContent(:final text) => text,
-    BlocksMessageContent(:final blocks) =>
-      blocks.whereType<TextInputBlock>().map((b) => b.text).join(),
-  };
+  bool get isUser => message.role == MessageRole.user;
+
+  String get text {
+    return switch (message.content) {
+      TextMessageContent(:final text) => text,
+      BlocksMessageContent(:final blocks) =>
+        blocks.whereType<TextInputBlock>().map((b) => b.text).join(),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
-    final isUser = message.role == MessageRole.user;
     final colorScheme = Theme.of(context).colorScheme;
+    final size = MediaQuery.sizeOf(context);
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -145,14 +153,14 @@ class _MessageBubble extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.75,
+          maxWidth: size.width * .75,
         ),
         decoration: BoxDecoration(
           color: isUser ? colorScheme.primary : colorScheme.secondaryContainer,
           borderRadius: BorderRadius.circular(12),
         ),
         child: Text(
-          _text,
+          text,
           style: TextStyle(
             color: isUser
                 ? colorScheme.onPrimary
@@ -164,16 +172,18 @@ class _MessageBubble extends StatelessWidget {
   }
 }
 
-class _ChatInput extends StatelessWidget {
-  const _ChatInput({
+class ChatInput extends StatelessWidget {
+  @visibleForTesting
+  const ChatInput({
     required this.controller,
     required this.isLoading,
     required this.onSubmit,
+    super.key,
   });
 
-  final TextEditingController controller;
   final bool isLoading;
   final VoidCallback onSubmit;
+  final TextEditingController controller;
 
   @override
   Widget build(BuildContext context) {
@@ -184,9 +194,9 @@ class _ChatInput extends StatelessWidget {
           children: [
             Expanded(
               child: TextField(
+                maxLines: null,
                 controller: controller,
                 textInputAction: TextInputAction.send,
-                maxLines: null,
                 onSubmitted: isLoading ? null : (_) => onSubmit(),
                 decoration: const InputDecoration(
                   hintText: 'Message...',

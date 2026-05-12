@@ -13,6 +13,11 @@ Future<void> main() async {
 
   final anthropicRepository = AnthropicRepository(
     client: anthropicClient,
+    systemPrompt: '''
+    You are a patient math tuthor.
+    Do not directly answer a student's question.
+    Guide them through a solution step by step.
+    ''',
   );
 
   await bootstrap(

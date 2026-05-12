@@ -1,5 +1,4 @@
 import 'package:anthropic_repository/anthropic_repository.dart';
-import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:test/test.dart';
 
@@ -14,7 +13,13 @@ void main() {
     });
 
     test('can be instantiated', () {
-      expect(AnthropicRepository(client: client), isNotNull);
+      expect(
+        AnthropicRepository(
+          client: client,
+          systemPrompt: "You're a Python engineer who writes very concise code",
+        ),
+        isNotNull,
+      );
     });
   });
 }

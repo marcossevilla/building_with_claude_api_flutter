@@ -26,6 +26,7 @@ enum AnthropicModel {
 class AnthropicRepository {
   /// {@macro anthropic_repository}
   const AnthropicRepository({
+    required this.systemPrompt,
     required AnthropicClient client,
     this.model = AnthropicModel.sonnet,
     this.maxTokens = 1000,
@@ -39,6 +40,12 @@ class AnthropicRepository {
 
   final AnthropicClient _client;
 
+  /// The system prompt to guide the assistant's behavior and responses.
+  final String systemPrompt;
+
+  /// Converts the system prompt string into a [SystemPrompt] for API requests.
+  SystemPrompt get system => SystemPrompt.text(systemPrompt);
+
   /// Adds a user message to the conversation.
   Future<void> addUserMessage({
     required String text,
@@ -47,6 +54,7 @@ class AnthropicRepository {
     await _client.messages.create(
       MessageCreateRequest(
         model: model.name,
+        system: system,
         messages: messages.map(InputMessage.user).toList(),
         maxTokens: maxTokens,
       ),
@@ -61,6 +69,7 @@ class AnthropicRepository {
     await _client.messages.create(
       MessageCreateRequest(
         model: model.name,
+        system: system,
         messages: messages.map(InputMessage.assistant).toList(),
         maxTokens: maxTokens,
       ),
@@ -72,6 +81,7 @@ class AnthropicRepository {
     final response = await _client.messages.create(
       MessageCreateRequest(
         model: model.name,
+        system: system,
         messages: messages,
         maxTokens: maxTokens,
       ),
