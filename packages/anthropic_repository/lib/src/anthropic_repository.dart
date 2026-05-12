@@ -1,0 +1,81 @@
+import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
+
+/// {@template claude_model}
+/// An enumeration of the available Anthropic models for chat interactions.
+/// {@endtemplate}
+enum AnthropicModel {
+  /// The Haiku model, optimized for concise and creative responses.
+  haiku('claude-haiku-4-6'),
+
+  /// The Sonnet model, designed for more detailed and structured responses.
+  sonnet('claude-sonnet-4-6'),
+
+  /// The Opus model, focused on generating high-quality and coherent responses.
+  opus('claude-opus-4-7')
+  ;
+
+  const AnthropicModel(this.name);
+
+  /// The name of the model as recognized by the Anthropic API.
+  final String name;
+}
+
+/// {@template anthropic_repository}
+/// A package to manage the interaction with Anthropic's Claude API.
+/// {@endtemplate}
+class AnthropicRepository {
+  /// {@macro anthropic_repository}
+  const AnthropicRepository({
+    required AnthropicClient client,
+    this.model = AnthropicModel.sonnet,
+    this.maxTokens = 1000,
+  }) : _client = client;
+
+  /// The model to use for the chat interactions.
+  final AnthropicModel model;
+
+  /// The maximum number of tokens to generate in the response.
+  final int maxTokens;
+
+  final AnthropicClient _client;
+
+  /// Adds a user message to the conversation.
+  Future<void> addUserMessage({
+    required String text,
+    required List<String> messages,
+  }) async {
+    await _client.messages.create(
+      MessageCreateRequest(
+        model: model.name,
+        messages: messages.map(InputMessage.user).toList(),
+        maxTokens: maxTokens,
+      ),
+    );
+  }
+
+  /// Adds an assistant message to the conversation.
+  Future<void> addAssistantMessage({
+    required String text,
+    required List<String> messages,
+  }) async {
+    await _client.messages.create(
+      MessageCreateRequest(
+        model: model.name,
+        messages: messages.map(InputMessage.assistant).toList(),
+        maxTokens: maxTokens,
+      ),
+    );
+  }
+
+  /// Sends a chat message and receives a response from the assistant.
+  Future<String> chat({required List<InputMessage> messages}) async {
+    final response = await _client.messages.create(
+      MessageCreateRequest(
+        model: model.name,
+        messages: messages,
+        maxTokens: maxTokens,
+      ),
+    );
+    return response.text;
+  }
+}
