@@ -1,6 +1,6 @@
 import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
 
-/// {@template claude_model}
+/// {@template anthropic_model}
 /// An enumeration of the available Anthropic models for chat interactions.
 /// {@endtemplate}
 enum AnthropicModel {
@@ -14,6 +14,7 @@ enum AnthropicModel {
   opus('claude-opus-4-7')
   ;
 
+  /// {@macro anthropic_model}
   const AnthropicModel(this.name);
 
   /// The name of the model as recognized by the Anthropic API.
@@ -32,13 +33,13 @@ class AnthropicRepository {
     this.maxTokens = 1000,
   }) : _client = client;
 
+  final AnthropicClient _client;
+
   /// The model to use for the chat interactions.
   final AnthropicModel model;
 
   /// The maximum number of tokens to generate in the response.
   final int maxTokens;
-
-  final AnthropicClient _client;
 
   /// The system prompt to guide the assistant's behavior and responses.
   final String systemPrompt;
@@ -50,6 +51,7 @@ class AnthropicRepository {
   Future<void> addUserMessage({
     required String text,
     required List<String> messages,
+    double temperature = 0.0,
   }) async {
     await _client.messages.create(
       MessageCreateRequest(
@@ -57,6 +59,7 @@ class AnthropicRepository {
         system: system,
         messages: messages.map(InputMessage.user).toList(),
         maxTokens: maxTokens,
+        temperature: temperature,
       ),
     );
   }
@@ -65,6 +68,7 @@ class AnthropicRepository {
   Future<void> addAssistantMessage({
     required String text,
     required List<String> messages,
+    double temperature = 0.0,
   }) async {
     await _client.messages.create(
       MessageCreateRequest(
@@ -72,18 +76,23 @@ class AnthropicRepository {
         system: system,
         messages: messages.map(InputMessage.assistant).toList(),
         maxTokens: maxTokens,
+        temperature: temperature,
       ),
     );
   }
 
   /// Sends a chat message and receives a response from the assistant.
-  Future<String> chat({required List<InputMessage> messages}) async {
+  Future<String> chat({
+    required List<InputMessage> messages,
+    double temperature = 0.0,
+  }) async {
     final response = await _client.messages.create(
       MessageCreateRequest(
         model: model.name,
         system: system,
         messages: messages,
         maxTokens: maxTokens,
+        temperature: temperature,
       ),
     );
     return response.text;
