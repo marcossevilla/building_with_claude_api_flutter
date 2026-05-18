@@ -44,16 +44,13 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     emit(state.copyWith(status: ChatStatus.loading));
 
     try {
-      final response = await _anthropicRepository.chat(
+      final newMessages = await _anthropicRepository.chat(
         messages: state.messages,
       );
 
       emit(
         state.copyWith(
-          messages: [
-            ...state.messages,
-            InputMessage.assistant(response),
-          ],
+          messages: newMessages,
           status: ChatStatus.idle,
         ),
       );

@@ -85,9 +85,19 @@ class _ChatViewState extends State<ChatView> {
                     controller: scrollController,
                     padding: const EdgeInsets.all(16),
                     itemCount: state.messages.length,
-                    itemBuilder: (context, index) => MessageBubble(
-                      message: state.messages[index],
-                    ),
+                    itemBuilder: (context, index) {
+                      final message = state.messages[index];
+
+                      if (message.isToolResultMessage) {
+                        return ToolResultBubble(message: message);
+                      }
+
+                      if (message.hasToolUseBlocks) {
+                        return ToolCallBubble(message: message);
+                      }
+
+                      return MessageBubble(message: message);
+                    },
                   );
                 },
               ),
@@ -126,98 +136,23 @@ class _ChatViewState extends State<ChatView> {
   }
 }
 
-class MessageBubble extends StatelessWidget {
-  @visibleForTesting
-  const MessageBubble({required this.message, super.key});
-
-  final InputMessage message;
-
-  bool get isUser => message.role == MessageRole.user;
-
-  String get text {
-    return switch (message.content) {
-      TextMessageContent(:final text) => text,
-      BlocksMessageContent(:final blocks) =>
-        blocks.whereType<TextInputBlock>().map((b) => b.text).join(),
-    };
+extension on InputMessage {
+  /// Returns true when the message consists only of [ToolResultInputBlock]s.
+  bool get isToolResultMessage {
+    if (content is BlocksMessageContent) {
+      final content = this.content as BlocksMessageContent;
+      return content.blocks.isNotEmpty &&
+          content.blocks.every((b) => b is ToolResultInputBlock);
+    }
+    return false;
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final size = MediaQuery.sizeOf(context);
-
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        constraints: BoxConstraints(
-          maxWidth: size.width * .75,
-        ),
-        decoration: BoxDecoration(
-          color: isUser ? colorScheme.primary : colorScheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(
-            color: isUser
-                ? colorScheme.onPrimary
-                : colorScheme.onSecondaryContainer,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class ChatInput extends StatelessWidget {
-  @visibleForTesting
-  const ChatInput({
-    required this.controller,
-    required this.isLoading,
-    required this.onSubmit,
-    super.key,
-  });
-
-  final bool isLoading;
-  final VoidCallback onSubmit;
-  final TextEditingController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                maxLines: null,
-                controller: controller,
-                textInputAction: TextInputAction.send,
-                onSubmitted: isLoading ? null : (_) => onSubmit(),
-                decoration: const InputDecoration(
-                  hintText: 'Message...',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.all(Radius.circular(24)),
-                  ),
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              onPressed: isLoading ? null : onSubmit,
-              icon: const Icon(Icons.send),
-            ),
-          ],
-        ),
-      ),
-    );
+  /// Returns true when the message contains at least one [ToolUseInputBlock].
+  bool get hasToolUseBlocks {
+    if (content is BlocksMessageContent) {
+      final content = this.content as BlocksMessageContent;
+      return content.blocks.any((b) => b is ToolUseInputBlock);
+    }
+    return false;
   }
 }
