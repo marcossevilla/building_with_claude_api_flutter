@@ -54,6 +54,8 @@ class AnthropicRepository {
   /// A list of tool definitions that can be used in the chat interactions.
   List<ToolDefinition> get tools => [
     ToolDefinition.custom(setReminderTool),
+    ToolDefinition.custom(saveArticleTool),
+    ToolDefinition.custom(shortArticleTool),
     ToolDefinition.custom(getCurrentDatetimeTool),
     ToolDefinition.custom(addDurationToDatetimeTool),
   ];
@@ -96,9 +98,11 @@ class AnthropicRepository {
 
   /// Sends a chat message and receives a response from the assistant.
   ///
-  /// Runs an agentic loop: whenever the model responds with [StopReason.toolUse]
-  /// all requested tools are executed and their results are fed back as a user
-  /// message. This repeats until the model stops for any other reason (e.g.
+  /// Runs an agentic loop: whenever the model responds with
+  /// [StopReason.toolUse] all requested tools are executed and their results
+  /// are fed back as a user message.
+  ///
+  /// This repeats until the model stops for any other reason (e.g.
   /// [StopReason.endTurn]), at which point the full updated message history is
   /// returned.
   Future<List<InputMessage>> chat({
@@ -146,28 +150,94 @@ class AnthropicRepository {
     }
   }
 
-  /// Sends a chat and receives a stream of responses from the assistant.
-  Stream<String> chatStream({
+  /// Sends a chat and receives a stream of [ChatStreamEvent]s.
+  ///
+  /// Runs the same agentic loop as [chat]: whenever the model responds with
+  /// [StopReason.toolUse] all requested tools are executed and their results
+  /// are fed back as a user message. This repeats until the model stops for
+  /// any other reason, at which point the stream closes.
+  ///
+  /// When [fineGrained] is `true` the beta header
+  /// `fine-grained-tool-streaming-2025-05-14` is sent, enabling per-token
+  /// tool-input streaming.
+  Stream<ChatStreamEvent> chatStream({
     required List<InputMessage> messages,
+    bool fineGrained = false,
+    ToolChoice? toolChoice,
     double temperature = 0.0,
     List<String>? stopSequences,
   }) async* {
-    final events = _client.messages.createStream(
-      MessageCreateRequest(
-        model: model.name,
-        tools: tools,
-        system: system,
-        messages: messages,
-        maxTokens: maxTokens,
-        temperature: temperature,
-        stopSequences: stopSequences,
-      ),
-    );
+    var currentMessages = messages;
 
-    await for (final event in events) {
-      if (event is! ContentBlockDeltaEvent) continue;
-      final delta = event.delta;
-      if (delta is TextDelta) yield delta.text;
+    while (true) {
+      final accumulator = MessageStreamAccumulator();
+
+      final events = _client.messages.createStream(
+        MessageCreateRequest(
+          model: model.name,
+          tools: tools,
+          system: system,
+          messages: currentMessages,
+          maxTokens: maxTokens,
+          toolChoice: toolChoice,
+          temperature: temperature,
+          stopSequences: stopSequences,
+        ),
+        betas: [
+          if (fineGrained) 'fine-grained-tool-streaming-2025-05-14',
+        ],
+      );
+
+      await for (final event in events) {
+        accumulator.add(event);
+
+        if (event is ContentBlockDeltaEvent) {
+          final delta = event.delta;
+          if (delta is TextDelta) {
+            yield ChatStreamEvent.text(delta.text);
+          } else if (delta is InputJsonDelta && delta.partialJson.isNotEmpty) {
+            yield ChatStreamEvent.inputJson(delta.partialJson);
+          }
+        }
+
+        if (event is ContentBlockStartEvent) {
+          final block = event.contentBlock;
+          if (block is ToolUseBlock) {
+            yield ChatStreamEvent.toolCallStart(block.name);
+          }
+        }
+
+        if (event is ContentBlockStopEvent) {
+          yield const ChatStreamEvent.blockStop();
+        }
+      }
+
+      final response = accumulator.toMessage();
+
+      final assistantBlocks = response.content.map(
+        (block) => switch (block) {
+          TextBlock(:final text) => TextInputBlock(text),
+          ToolUseBlock(:final id, :final name, :final input) =>
+            ToolUseInputBlock(id: id, name: name, input: input),
+          _ => TextInputBlock(block.toJson().toString()),
+        },
+      );
+
+      currentMessages = [
+        ...currentMessages,
+        InputMessage.assistantBlocks([...assistantBlocks]),
+      ];
+
+      if (response.stopReason != StopReason.toolUse) return;
+
+      final toolResults = runTools(response.content);
+
+      currentMessages = [
+        ...currentMessages,
+        InputMessage.userBlocks(toolResults),
+      ];
+
+      if (toolChoice != null) return;
     }
   }
 
@@ -190,6 +260,12 @@ class AnthropicRepository {
         ),
         ToolCall.setReminder => setReminder(
           SetReminderInput.fromJson(rawInput),
+        ),
+        ToolCall.saveArticle => saveArticle(
+          SaveArticleInput.fromJson(rawInput),
+        ),
+        ToolCall.shortArticle => shortArticle(
+          SaveArticleInput.fromJson(rawInput),
         ),
       };
 
