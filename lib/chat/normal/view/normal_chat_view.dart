@@ -79,18 +79,19 @@ class _NormalChatViewState extends State<NormalChatView> {
       child: Column(
         children: [
           Expanded(
-            child: BlocBuilder<ChatBloc, ChatState>(
-              builder: (context, chatState) {
-                if (chatState.messages.isEmpty) {
+            child: BlocSelector<ChatBloc, ChatState, List<InputMessage>>(
+              selector: (state) => state.messages,
+              builder: (context, messages) {
+                if (messages.isEmpty) {
                   return const Center(child: Text('Start a conversation'));
                 }
 
                 return ListView.builder(
                   padding: const EdgeInsets.all(16),
                   controller: scrollController,
-                  itemCount: chatState.messages.length,
+                  itemCount: messages.length,
                   itemBuilder: (context, index) {
-                    final message = chatState.messages[index];
+                    final message = messages[index];
 
                     if (message.isToolResultMessage) {
                       return ToolResultBubble(message: message);
@@ -106,13 +107,11 @@ class _NormalChatViewState extends State<NormalChatView> {
               },
             ),
           ),
-          BlocBuilder<NormalChatBloc, NormalChatState>(
-            buildWhen: (prev, curr) => prev.status != curr.status,
-            builder: (context, state) {
-              if (state.status == NormalChatStatus.loading) {
-                return const LinearProgressIndicator();
-              }
-              return const SizedBox.shrink();
+          BlocSelector<NormalChatBloc, NormalChatState, NormalChatStatus>(
+            selector: (state) => state.status,
+            builder: (context, status) => switch (status) {
+              NormalChatStatus.loading => const LinearProgressIndicator(),
+              _ => const SizedBox.shrink(),
             },
           ),
         ],

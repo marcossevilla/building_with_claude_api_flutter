@@ -9,6 +9,7 @@ import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
 const shortArticleTool = Tool(
   name: 'short_article',
   description: 'Saves a scholarly journal article',
+  eagerInputStreaming: true,
   inputSchema: InputSchema(
     properties: {
       'abstract': {

@@ -32,6 +32,7 @@ class AnthropicRepository {
     required AnthropicClient client,
     this.model = AnthropicModel.sonnet,
     this.maxTokens = 1000,
+    this.thinkingBudget = 1024,
     this.systemPrompt,
   }) : _client = client;
 
@@ -42,6 +43,9 @@ class AnthropicRepository {
 
   /// The maximum number of tokens to generate in the response.
   final int maxTokens;
+
+  /// The token budget allocated for the model's "thinking" process.
+  final int thinkingBudget;
 
   /// The system prompt to guide the assistant's behavior and responses.
   final String? systemPrompt;
@@ -109,6 +113,7 @@ class AnthropicRepository {
     required List<InputMessage> messages,
     double temperature = 0.0,
     List<String>? stopSequences,
+    bool thinking = false,
   }) async {
     var currentMessages = messages;
 
@@ -122,6 +127,9 @@ class AnthropicRepository {
           maxTokens: maxTokens,
           temperature: temperature,
           stopSequences: stopSequences,
+          thinking: thinking
+              ? ThinkingConfig.enabled(budgetTokens: thinkingBudget)
+              : ThinkingConfig.disabled(),
         ),
       );
 
@@ -154,15 +162,13 @@ class AnthropicRepository {
   ///
   /// Runs the same agentic loop as [chat]: whenever the model responds with
   /// [StopReason.toolUse] all requested tools are executed and their results
-  /// are fed back as a user message. This repeats until the model stops for
-  /// any other reason, at which point the stream closes.
+  /// are fed back as a user message.
   ///
-  /// When [fineGrained] is `true` the beta header
-  /// `fine-grained-tool-streaming-2025-05-14` is sent, enabling per-token
-  /// tool-input streaming.
+  /// This repeats until the model stops for any other reason,
+  /// at which point the stream closes.
   Stream<ChatStreamEvent> chatStream({
     required List<InputMessage> messages,
-    bool fineGrained = false,
+    bool thinking = false,
     ToolChoice? toolChoice,
     double temperature = 0.0,
     List<String>? stopSequences,
@@ -182,10 +188,10 @@ class AnthropicRepository {
           toolChoice: toolChoice,
           temperature: temperature,
           stopSequences: stopSequences,
+          thinking: thinking
+              ? ThinkingConfig.enabled(budgetTokens: thinkingBudget)
+              : ThinkingConfig.disabled(),
         ),
-        betas: [
-          if (fineGrained) 'fine-grained-tool-streaming-2025-05-14',
-        ],
       );
 
       await for (final event in events) {
@@ -195,7 +201,9 @@ class AnthropicRepository {
           final delta = event.delta;
           if (delta is TextDelta) {
             yield ChatStreamEvent.text(delta.text);
-          } else if (delta is InputJsonDelta && delta.partialJson.isNotEmpty) {
+          }
+
+          if (delta is InputJsonDelta && delta.partialJson.isNotEmpty) {
             yield ChatStreamEvent.inputJson(delta.partialJson);
           }
         }
