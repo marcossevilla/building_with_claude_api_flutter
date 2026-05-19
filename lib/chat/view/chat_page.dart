@@ -60,7 +60,13 @@ class _ChatViewState extends State<ChatView> {
 
   @override
   Widget build(BuildContext context) {
+    final useLive = context.select<ChatBloc, bool>(
+      (bloc) => bloc.state.useLive,
+    );
+
     return BlocListener<ChatBloc, ChatState>(
+      listenWhen: (prev, curr) =>
+          prev.status != curr.status || prev.liveText != curr.liveText,
       listener: (context, state) {
         if (state.status == ChatStatus.failure) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -70,22 +76,58 @@ class _ChatViewState extends State<ChatView> {
         scrollToBottom();
       },
       child: Scaffold(
-        appBar: AppBar(title: const Text('Chat')),
+        appBar: AppBar(
+          title: const Text('Chat'),
+          actions: [
+            BlocBuilder<ChatBloc, ChatState>(
+              buildWhen: (prev, curr) =>
+                  prev.useLive != curr.useLive || prev.status != curr.status,
+              builder: (context, state) {
+                return ChatModeToggle(
+                  useLive: state.useLive,
+                  enabled: state.status != ChatStatus.loading,
+                  onChanged: () {
+                    context.read<ChatBloc>().add(const ChatModeToggled());
+                  },
+                );
+              },
+            ),
+          ],
+        ),
         body: Column(
           children: [
             Expanded(
               child: BlocBuilder<ChatBloc, ChatState>(
-                buildWhen: (prev, curr) => prev.messages != curr.messages,
+                buildWhen: (prev, curr) =>
+                    prev.messages != curr.messages ||
+                    prev.liveText != curr.liveText ||
+                    prev.liveToolCalls != curr.liveToolCalls ||
+                    prev.status != curr.status,
                 builder: (context, state) {
-                  if (state.messages.isEmpty) {
+                  final isStreaming =
+                      state.useLive && state.status == ChatStatus.loading;
+
+                  // Total item count: committed messages + optional streaming
+                  // bubble at the end while a stream response is in flight.
+                  final itemCount =
+                      state.messages.length + (isStreaming ? 1 : 0);
+
+                  if (itemCount == 0) {
                     return const Center(child: Text('Start a conversation'));
                   }
 
                   return ListView.builder(
-                    controller: scrollController,
                     padding: const EdgeInsets.all(16),
-                    itemCount: state.messages.length,
+                    itemCount: itemCount,
+                    controller: scrollController,
                     itemBuilder: (context, index) {
+                      if (isStreaming && index == state.messages.length) {
+                        return StreamingBubble(
+                          text: state.liveText,
+                          toolCalls: state.liveToolCalls,
+                        );
+                      }
+
                       final message = state.messages[index];
 
                       if (message.isToolResultMessage) {
@@ -103,9 +145,12 @@ class _ChatViewState extends State<ChatView> {
               ),
             ),
             BlocBuilder<ChatBloc, ChatState>(
-              buildWhen: (prev, curr) => prev.status != curr.status,
+              buildWhen: (prev, curr) =>
+                  prev.status != curr.status || prev.useLive != curr.useLive,
               builder: (context, state) {
-                if (state.status == ChatStatus.loading) {
+                // In live mode the live bubble replaces the progress bar,
+                // so only show it for the normal (Future-based) mode.
+                if (state.status == ChatStatus.loading && !state.useLive) {
                   return const LinearProgressIndicator();
                 }
                 return const SizedBox.shrink();
@@ -124,7 +169,11 @@ class _ChatViewState extends State<ChatView> {
 
                     context.read<ChatBloc>()
                       ..add(MessageAdded.user(text))
-                      ..add(const ChatSubmitted());
+                      ..add(
+                        useLive
+                            ? const ChatLiveSubmitted()
+                            : const ChatNormalSubmitted(),
+                      );
                   },
                 );
               },

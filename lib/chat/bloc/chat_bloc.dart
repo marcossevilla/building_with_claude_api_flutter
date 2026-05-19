@@ -13,7 +13,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     on<ChatEvent>(
       (event, emit) => switch (event) {
         MessageAdded() => _onMessageAdded(event, emit),
-        ChatSubmitted() => _onChatSubmitted(event, emit),
+        ChatModeToggled() => _onChatModeToggled(event, emit),
+        ChatLiveSubmitted() => _onChatLiveSubmitted(event, emit),
+        ChatNormalSubmitted() => _onChatNormalSubmitted(event, emit),
       },
       transformer: sequential(),
     );
@@ -37,8 +39,15 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     );
   }
 
-  Future<void> _onChatSubmitted(
-    ChatSubmitted event,
+  void _onChatModeToggled(
+    ChatModeToggled event,
+    Emitter<ChatState> emit,
+  ) {
+    emit(state.copyWith(useLive: !state.useLive));
+  }
+
+  Future<void> _onChatNormalSubmitted(
+    ChatNormalSubmitted event,
     Emitter<ChatState> emit,
   ) async {
     emit(state.copyWith(status: ChatStatus.loading));
@@ -56,6 +65,62 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       );
     } on Exception {
       emit(state.copyWith(status: ChatStatus.failure));
+    }
+  }
+
+  Future<void> _onChatLiveSubmitted(
+    ChatLiveSubmitted event,
+    Emitter<ChatState> emit,
+  ) async {
+    emit(state.copyWith(status: ChatStatus.loading, liveText: ''));
+
+    try {
+      final buffer = StringBuffer();
+      final toolCalls = <String>[];
+
+      await emit.forEach<ChatStreamEvent>(
+        _anthropicRepository.chatStream(messages: state.messages),
+        onData: (streamEvent) {
+          if (streamEvent is ChatStreamToolCallStartEvent) {
+            toolCalls.add(streamEvent.name);
+
+            return state.copyWith(
+              status: ChatStatus.loading,
+              liveToolCalls: List.unmodifiable(toolCalls),
+            );
+          }
+
+          if (streamEvent is! ChatStreamTextEvent) return state;
+
+          buffer.write(streamEvent.text);
+
+          return state.copyWith(
+            status: ChatStatus.loading,
+            liveText: buffer.toString(),
+          );
+        },
+        onError: (_, _) => state.copyWith(
+          status: ChatStatus.failure,
+          liveToolCalls: [],
+        ),
+      );
+
+      final assistantText = buffer.toString();
+      final updatedMessages = [
+        ...state.messages,
+        if (assistantText.isNotEmpty) InputMessage.assistant(assistantText),
+      ];
+
+      emit(
+        state.copyWith(
+          liveText: '',
+          liveToolCalls: [],
+          status: ChatStatus.idle,
+          messages: updatedMessages,
+        ),
+      );
+    } on Exception {
+      emit(state.copyWith(status: ChatStatus.failure, liveToolCalls: []));
     }
   }
 }
