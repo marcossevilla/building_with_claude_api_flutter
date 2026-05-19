@@ -51,17 +51,33 @@ class AnthropicRepository {
   final String? systemPrompt;
 
   /// Converts the system prompt string into a [SystemPrompt] for API requests.
+  ///
+  /// Wraps the text in a [SystemTextBlock] marked with [CacheControlEphemeral]
+  /// so the system prompt is eligible for prompt caching on every request.
   SystemPrompt? get system {
-    return systemPrompt != null ? SystemPrompt.text(systemPrompt!) : null;
+    if (systemPrompt == null) return null;
+    return SystemPrompt.blocks([
+      SystemTextBlock(
+        text: systemPrompt!,
+        cacheControl: const CacheControlEphemeral(),
+      ),
+    ]);
   }
 
   /// A list of tool definitions that can be used in the chat interactions.
+  ///
+  /// The last tool in the list is marked with [CacheControlEphemeral] so that
+  /// the entire tools block is eligible for prompt caching on every request.
   List<ToolDefinition> get tools => [
     ToolDefinition.custom(setReminderTool),
     ToolDefinition.custom(saveArticleTool),
     ToolDefinition.custom(shortArticleTool),
     ToolDefinition.custom(getCurrentDatetimeTool),
-    ToolDefinition.custom(addDurationToDatetimeTool),
+    ToolDefinition.custom(
+      addDurationToDatetimeTool.copyWith(
+        cacheControl: const CacheControlEphemeral(),
+      ),
+    ),
   ];
 
   /// Adds a user message to the conversation.
