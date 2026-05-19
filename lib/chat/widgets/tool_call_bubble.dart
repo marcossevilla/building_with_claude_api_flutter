@@ -1,18 +1,32 @@
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/chat/widgets/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 class ToolCallBubble extends StatelessWidget {
   const ToolCallBubble({required this.message, super.key});
 
   final InputMessage message;
 
+  /// A user-friendly name for this tool, used in the UI.
+  String friendlyToolName(ToolCall toolCall) {
+    return switch (toolCall) {
+      ToolCall.getCurrentDatetime => 'Getting current date & time',
+      ToolCall.addDurationToDatetime => 'Calculating date & time',
+      ToolCall.setReminder => 'Setting a reminder',
+      _ => toBeginningOfSentenceCase(toolCall.name.replaceAll('_', ' ')),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final blocks = (message.content as BlocksMessageContent).blocks;
-    final toolUseBlocks = blocks.whereType<ToolUseInputBlock>().toList();
+    final blocks = switch (message.content) {
+      TextMessageContent(:final text) => [InputContentBlock.text(text)],
+      BlocksMessageContent(:final blocks) => blocks,
+    };
     final textBlocks = blocks.whereType<TextInputBlock>().toList();
+    final toolUseBlocks = blocks.whereType<ToolUseInputBlock>().toList();
 
     return Align(
       alignment: Alignment.centerLeft,
@@ -41,7 +55,7 @@ class ToolCallBubble extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    friendlyToolName(block.name),
+                    friendlyToolName(ToolCall.tryFromName(block.name)),
                     style: TextStyle(
                       color: colorScheme.onSurface,
                       fontWeight: FontWeight.w600,
@@ -55,14 +69,5 @@ class ToolCallBubble extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  static String friendlyToolName(String name) {
-    return switch (name) {
-      'get_current_datetime' => 'Getting current date & time',
-      'add_duration_to_datetime' => 'Calculating date & time',
-      'set_reminder' => 'Setting a reminder',
-      _ => name.replaceAll('_', ' '),
-    };
   }
 }

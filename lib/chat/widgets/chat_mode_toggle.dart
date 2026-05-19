@@ -8,15 +8,9 @@ class ChatModeToggle extends StatelessWidget {
     super.key,
   });
 
-  /// Whether live (streaming) mode is currently active.
   final bool useLive;
-
-  /// Called when the user taps the switch.
-  final VoidCallback onChanged;
-
-  /// When `false` the switch is greyed out and non-interactive (e.g. while a
-  /// request is in flight).
   final bool enabled;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +18,7 @@ class ChatModeToggle extends StatelessWidget {
       message: useLive ? 'Live mode' : 'Normal mode',
       child: Switch(
         value: useLive,
-        onChanged: enabled ? (_) => onChanged() : null,
+        onChanged: enabled ? onChanged : null,
         thumbIcon: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
             return const Icon(Icons.stream, size: 16);

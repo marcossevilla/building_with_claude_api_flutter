@@ -15,20 +15,6 @@ final class MessageAdded extends ChatEvent {
   final InputMessageType type;
 }
 
-/// Submits the current message history using the non-streaming [Future]-based
-/// [AnthropicRepository.chat] method.
-final class ChatNormalSubmitted extends ChatEvent {
-  const ChatNormalSubmitted();
-}
-
-/// Submits the current message history using the [Stream]-based
-/// [AnthropicRepository.chatStream] method, surfacing incremental text deltas
-/// in [ChatState.liveText] as they arrive.
-final class ChatLiveSubmitted extends ChatEvent {
-  const ChatLiveSubmitted();
-}
-
-/// Toggles between live and normal interaction modes.
 final class ChatModeToggled extends ChatEvent {
   const ChatModeToggled();
 }

@@ -23,8 +23,8 @@ class ChatInput extends StatelessWidget {
               child: TextField(
                 maxLines: null,
                 controller: controller,
-                textInputAction: TextInputAction.send,
                 onSubmitted: isLoading ? null : (_) => onSubmit(),
+                textInputAction: TextInputAction.send,
                 decoration: const InputDecoration(
                   hintText: 'Message...',
                   border: OutlineInputBorder(

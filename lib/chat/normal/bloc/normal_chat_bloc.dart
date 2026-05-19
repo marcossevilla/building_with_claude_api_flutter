@@ -1,0 +1,42 @@
+import 'package:anthropic_repository/anthropic_repository.dart';
+import 'package:bloc/bloc.dart';
+import 'package:bloc_concurrency/bloc_concurrency.dart';
+
+part 'normal_chat_event.dart';
+part 'normal_chat_state.dart';
+
+class NormalChatBloc extends Bloc<NormalChatEvent, NormalChatState> {
+  NormalChatBloc({
+    required AnthropicRepository anthropicRepository,
+  }) : _anthropicRepository = anthropicRepository,
+       super(const NormalChatState()) {
+    on<NormalChatSubmitted>(
+      _onNormalChatSubmitted,
+      transformer: sequential(),
+    );
+  }
+
+  final AnthropicRepository _anthropicRepository;
+
+  Future<void> _onNormalChatSubmitted(
+    NormalChatSubmitted event,
+    Emitter<NormalChatState> emit,
+  ) async {
+    emit(state.copyWith(status: NormalChatStatus.loading));
+
+    try {
+      final newMessages = await _anthropicRepository.chat(
+        messages: event.messages,
+      );
+
+      emit(
+        state.copyWith(
+          status: NormalChatStatus.idle,
+          respondedMessages: newMessages,
+        ),
+      );
+    } on Exception {
+      emit(state.copyWith(status: NormalChatStatus.failure));
+    }
+  }
+}

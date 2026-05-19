@@ -1,6 +1,7 @@
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+import 'package:intl/intl.dart';
 
 class MessageBubble extends StatelessWidget {
   const MessageBubble({required this.message, super.key});
@@ -10,12 +11,12 @@ class MessageBubble extends StatelessWidget {
   bool get isUser => message.role == MessageRole.user;
 
   String get text => switch (message.content) {
-    TextMessageContent(:final text) => _formatText(text),
+    TextMessageContent(:final text) => formatText(text),
     BlocksMessageContent(:final blocks) =>
       blocks
           .map(
             (b) => switch (b) {
-              TextInputBlock(:final text) => _formatText(text),
+              TextInputBlock(:final text) => formatText(text),
               _ => '',
             },
           )
@@ -23,17 +24,24 @@ class MessageBubble extends StatelessWidget {
           .join('\n'),
   };
 
-  /// Cleans up common raw-text artefacts for friendlier display.
-  static String _formatText(String raw) {
-    return raw
-        .replaceAll(RegExp(r'\n{3,}'), '\n\n') // collapse excess blank lines
-        .trim();
+  String formatText(String raw) {
+    return raw.replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
+  }
+
+  /// A user-friendly name for this tool, used in the UI.
+  String friendlyToolName(ToolCall toolCall) {
+    return switch (toolCall) {
+      ToolCall.getCurrentDatetime => 'Getting current date & time',
+      ToolCall.addDurationToDatetime => 'Calculating date & time',
+      ToolCall.setReminder => 'Setting a reminder',
+      _ => toBeginningOfSentenceCase(toolCall.name.replaceAll('_', ' ')),
+    };
   }
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final size = MediaQuery.sizeOf(context);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
