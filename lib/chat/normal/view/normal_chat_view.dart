@@ -54,32 +54,15 @@ class _NormalChatViewState extends State<NormalChatView> {
         }
 
         if (state.status == NormalChatStatus.idle &&
-            state.respondedMessages.isNotEmpty) {
-          final currentMessages = context.read<ChatBloc>().state.messages;
-          final newMessages = state.respondedMessages.skip(
-            currentMessages.length,
-          );
-
-          for (final msg in newMessages) {
-            final text = switch (msg.content) {
-              TextMessageContent(:final text) => text,
-              BlocksMessageContent(:final blocks) =>
-                blocks
-                    .whereType<TextInputBlock>()
-                    .map((b) => b.text)
-                    .join('\n'),
-            };
-            if (text.isNotEmpty) {
-              context.read<ChatBloc>().add(MessageAdded.assistant(text));
-            }
-          }
+            state.messages.isNotEmpty) {
           scrollToBottom();
         }
       },
       child: Column(
         children: [
           Expanded(
-            child: BlocSelector<ChatBloc, ChatState, List<InputMessage>>(
+            child: BlocSelector<NormalChatBloc, NormalChatState,
+                List<InputMessage>>(
               selector: (state) => state.messages,
               builder: (context, messages) {
                 if (messages.isEmpty) {

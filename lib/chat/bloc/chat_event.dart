@@ -15,12 +15,6 @@ final class ChatSubmitted extends ChatEvent {
   final DemoImage? image;
 }
 
-final class AssistantMessageAdded extends ChatEvent {
-  const AssistantMessageAdded(this.text);
-
-  final String text;
-}
-
 final class ChatModeToggled extends ChatEvent {
   const ChatModeToggled();
 }

@@ -22,14 +22,23 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
     LiveChatSubmitted event,
     Emitter<LiveChatState> emit,
   ) async {
-    emit(state.copyWith(status: LiveChatStatus.loading, liveText: ''));
+    // Append the user message immediately so the view can render it.
+    final messagesWithUser = [...state.messages, event.message];
+
+    emit(
+      state.copyWith(
+        status: LiveChatStatus.loading,
+        messages: messagesWithUser,
+        liveText: '',
+      ),
+    );
 
     try {
       final buffer = StringBuffer();
       final toolCalls = <String>[];
 
       await emit.forEach<ChatStreamEvent>(
-        _anthropicRepository.chatStream(messages: event.messages),
+        _anthropicRepository.chatStream(messages: messagesWithUser),
         onData: (streamEvent) {
           if (streamEvent is ChatStreamToolCallStartEvent) {
             toolCalls.add(streamEvent.name);
@@ -53,12 +62,16 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
         ),
       );
 
+      // Streaming complete: commit the full assistant message to history.
       emit(
         state.copyWith(
+          status: LiveChatStatus.idle,
           liveText: '',
           liveToolCalls: [],
-          status: LiveChatStatus.idle,
-          assistantText: buffer.toString(),
+          messages: [
+            ...messagesWithUser,
+            InputMessage.assistant(buffer.toString()),
+          ],
         ),
       );
     } on Exception {

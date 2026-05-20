@@ -5,22 +5,24 @@ enum NormalChatStatus { idle, loading, failure }
 class NormalChatState {
   const NormalChatState({
     this.status = NormalChatStatus.idle,
-    this.respondedMessages = const [],
+    this.messages = const [],
   });
 
   final NormalChatStatus status;
 
-  /// The full updated message list returned by the API after a successful
-  /// [NormalChatSubmitted] event. Empty until the first successful response.
-  final List<InputMessage> respondedMessages;
+  /// The full conversation history managed by this bloc.
+  ///
+  /// Accumulates both user and assistant [InputMessage]s over the lifetime
+  /// of the feature. Starts empty and grows with each successful round-trip.
+  final List<InputMessage> messages;
 
   NormalChatState copyWith({
     NormalChatStatus? status,
-    List<InputMessage>? respondedMessages,
+    List<InputMessage>? messages,
   }) {
     return NormalChatState(
       status: status ?? this.status,
-      respondedMessages: respondedMessages ?? this.respondedMessages,
+      messages: messages ?? this.messages,
     );
   }
 }

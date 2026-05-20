@@ -54,52 +54,41 @@ class _LiveChatViewState extends State<LiveChatView> {
           );
         }
 
-        if (state.status == LiveChatStatus.idle &&
-            state.assistantText.isNotEmpty) {
-          context.read<ChatBloc>().add(
-            MessageAdded.assistant(state.assistantText),
-          );
-        }
-
         scrollToBottom();
       },
-      child: BlocBuilder<ChatBloc, ChatState>(
-        builder: (context, chatState) {
-          return BlocBuilder<LiveChatBloc, LiveChatState>(
-            builder: (context, liveState) {
-              final isStreaming = liveState.status == LiveChatStatus.loading;
-              final itemCount =
-                  chatState.messages.length + (isStreaming ? 1 : 0);
+      child: BlocBuilder<LiveChatBloc, LiveChatState>(
+        builder: (context, liveState) {
+          final isStreaming = liveState.status == LiveChatStatus.loading;
+          final itemCount =
+              liveState.messages.length + (isStreaming ? 1 : 0);
 
-              if (itemCount == 0) {
-                return const Center(child: Text('Start a conversation'));
+          if (itemCount == 0) {
+            return const Center(child: Text('Start a conversation'));
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            controller: scrollController,
+            itemCount: itemCount,
+            itemBuilder: (context, index) {
+              if (isStreaming && index == liveState.messages.length) {
+                return StreamingBubble(
+                  text: liveState.liveText,
+                  toolCalls: liveState.liveToolCalls,
+                );
               }
 
-              return ListView.builder(
-                padding: const EdgeInsets.all(16),
-                controller: scrollController,
-                itemCount: itemCount,
-                itemBuilder: (context, index) {
-                  if (isStreaming && index == chatState.messages.length) {
-                    return StreamingBubble(
-                      text: liveState.liveText,
-                      toolCalls: liveState.liveToolCalls,
-                    );
-                  }
+              final message = liveState.messages[index];
 
-                  final message = chatState.messages[index];
+              if (message.isToolResultMessage) {
+                return ToolResultBubble(message: message);
+              }
 
-                  if (message.isToolResultMessage) {
-                    return ToolResultBubble(message: message);
-                  }
+              if (message.hasToolUseBlocks) {
+                return ToolCallBubble(message: message);
+              }
 
-                  if (message.hasToolUseBlocks) {
-                    return ToolCallBubble(message: message);
-                  }
-
-                  return MessageBubble(message: message);
-                },
-              );
+              return MessageBubble(message: message);
             },
           );
         },

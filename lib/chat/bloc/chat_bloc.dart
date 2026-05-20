@@ -9,14 +9,16 @@ part 'chat_event.dart';
 part 'chat_state.dart';
 
 /// Signature for a function that loads a raw asset by its [key].
+///
+/// In production this is `rootBundle.load`; in tests it is a stub closure.
+/// Using a typedef keeps the bloc free of Flutter framework imports.
 typedef AssetLoader = Future<ByteData> Function(String key);
 
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
   ChatBloc({required AssetLoader assetLoader})
-    : _assetLoader = assetLoader,
-      super(const ChatState()) {
+      : _assetLoader = assetLoader,
+        super(const ChatState()) {
     on<ChatSubmitted>(_onChatSubmitted);
-    on<AssistantMessageAdded>(_onAssistantMessageAdded);
     on<ChatModeToggled>(_onChatModeToggled);
   }
 
@@ -48,23 +50,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
     emit(
       state.copyWith(
-        messages: [...state.messages, userMessage],
+        pendingMessage: userMessage,
         status: ChatStatus.submitting,
       ),
     );
     // Reset status so the next submission triggers the listener again.
     emit(state.copyWith(status: ChatStatus.idle));
-  }
-
-  void _onAssistantMessageAdded(
-    AssistantMessageAdded event,
-    Emitter<ChatState> emit,
-  ) {
-    emit(
-      state.copyWith(
-        messages: [...state.messages, InputMessage.assistant(event.text)],
-      ),
-    );
   }
 
   void _onChatModeToggled(

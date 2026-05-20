@@ -25,14 +25,15 @@ class NormalChatBloc extends Bloc<NormalChatEvent, NormalChatState> {
     emit(state.copyWith(status: NormalChatStatus.loading));
 
     try {
-      final newMessages = await _anthropicRepository.chat(
-        messages: event.messages,
+      // The repository returns the full updated history (user + assistant).
+      final updatedMessages = await _anthropicRepository.chat(
+        messages: [...state.messages, event.message],
       );
 
       emit(
         state.copyWith(
           status: NormalChatStatus.idle,
-          respondedMessages: newMessages,
+          messages: updatedMessages,
         ),
       );
     } on Exception {

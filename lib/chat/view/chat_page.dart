@@ -90,14 +90,13 @@ class _ChatViewState extends State<ChatView> {
     return BlocListener<ChatBloc, ChatState>(
       listenWhen: (_, curr) => curr.status == ChatStatus.submitting,
       listener: (context, state) {
+        final message = state.pendingMessage!;
         if (state.useLive) {
-          context.read<LiveChatBloc>().add(
-            LiveChatSubmitted(messages: state.messages),
-          );
+          context.read<LiveChatBloc>().add(LiveChatSubmitted(message: message));
         } else {
-          context.read<NormalChatBloc>().add(
-            NormalChatSubmitted(messages: state.messages),
-          );
+          context
+              .read<NormalChatBloc>()
+              .add(NormalChatSubmitted(message: message));
         }
       },
       child: Scaffold(
