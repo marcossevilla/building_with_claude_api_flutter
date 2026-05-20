@@ -3,6 +3,7 @@ import 'package:building_with_claude_api_flutter/chat/chat.dart';
 import 'package:building_with_claude_api_flutter/chat/live/live.dart';
 import 'package:building_with_claude_api_flutter/chat/normal/normal.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class ChatPage extends StatelessWidget {
@@ -15,7 +16,7 @@ class ChatPage extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) => ChatBloc(),
+          create: (_) => ChatBloc(assetLoader: rootBundle.load),
         ),
         BlocProvider(
           create: (_) => NormalChatBloc(anthropicRepository: repository),
@@ -37,18 +38,39 @@ class ChatView extends StatefulWidget {
 }
 
 class _ChatViewState extends State<ChatView> {
-  late final TextEditingController textController;
+  late final TextEditingController _textController;
+  DemoImage? _selectedImage;
 
   @override
   void initState() {
     super.initState();
-    textController = TextEditingController();
+    _textController = TextEditingController();
   }
 
   @override
   void dispose() {
-    textController.dispose();
+    _textController.dispose();
     super.dispose();
+  }
+
+  void _onImageSelected(DemoImage image) {
+    setState(() => _selectedImage = image);
+    _textController.text = image.suggestedPrompt;
+  }
+
+  void _clearImage() {
+    setState(() => _selectedImage = null);
+  }
+
+  void _onSubmit() {
+    context.read<ChatBloc>().add(
+      ChatSubmitted(
+        text: _textController.text.trim(),
+        image: _selectedImage,
+      ),
+    );
+    _textController.clear();
+    setState(() => _selectedImage = null);
   }
 
   @override
@@ -65,62 +87,56 @@ class _ChatViewState extends State<ChatView> {
             (bloc) => bloc.state.status == NormalChatStatus.loading,
           );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Chat'),
-        actions: [
-          BlocSelector<ChatBloc, ChatState, bool>(
-            selector: (state) => state.useLive,
-            builder: (context, useLive) => ChatModeToggle(
-              enabled: !isLoading,
-              useLive: useLive,
-              onChanged: (_) {
-                context.read<ChatBloc>().add(const ChatModeToggled());
-              },
+    return BlocListener<ChatBloc, ChatState>(
+      listenWhen: (_, curr) => curr.status == ChatStatus.submitting,
+      listener: (context, state) {
+        if (state.useLive) {
+          context.read<LiveChatBloc>().add(
+            LiveChatSubmitted(messages: state.messages),
+          );
+        } else {
+          context.read<NormalChatBloc>().add(
+            NormalChatSubmitted(messages: state.messages),
+          );
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Chat'),
+          actions: [
+            BlocSelector<ChatBloc, ChatState, bool>(
+              selector: (state) => state.useLive,
+              builder: (context, useLive) => ChatModeToggle(
+                enabled: !isLoading,
+                useLive: useLive,
+                onChanged: (_) {
+                  context.read<ChatBloc>().add(const ChatModeToggled());
+                },
+              ),
             ),
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: IndexedStack(
-              index: useLive ? 1 : 0,
-              children: const [
-                NormalChatView(),
-                LiveChatView(),
-              ],
+          ],
+        ),
+        body: Column(
+          children: [
+            Expanded(
+              child: IndexedStack(
+                index: useLive ? 1 : 0,
+                children: const [
+                  NormalChatView(),
+                  LiveChatView(),
+                ],
+              ),
             ),
-          ),
-          BlocSelector<ChatBloc, ChatState, List<InputMessage>>(
-            selector: (state) => state.messages,
-            builder: (context, messages) => ChatInput(
-              controller: textController,
+            ChatInput(
+              controller: _textController,
               isLoading: isLoading,
-              onSubmit: () {
-                final text = textController.text.trim();
-                if (text.isEmpty) return;
-                textController.clear();
-
-                context.read<ChatBloc>().add(MessageAdded.user(text));
-
-                if (useLive) {
-                  return context.read<LiveChatBloc>().add(
-                    LiveChatSubmitted(
-                      messages: [...messages, InputMessage.user(text)],
-                    ),
-                  );
-                }
-
-                return context.read<NormalChatBloc>().add(
-                  NormalChatSubmitted(
-                    messages: [...messages, InputMessage.user(text)],
-                  ),
-                );
-              },
+              selectedImage: _selectedImage,
+              onImageSelected: _onImageSelected,
+              onImageCleared: _clearImage,
+              onSubmit: _onSubmit,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

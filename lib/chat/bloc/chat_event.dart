@@ -1,18 +1,24 @@
 part of 'chat_bloc.dart';
 
-enum InputMessageType { user, assistant }
-
 sealed class ChatEvent {
   const ChatEvent();
 }
 
-final class MessageAdded extends ChatEvent {
-  const MessageAdded.user(this.message) : type = InputMessageType.user;
-  const MessageAdded.assistant(this.message)
-    : type = InputMessageType.assistant;
+/// Submits a user message, optionally with an attached [DemoImage].
+///
+/// The bloc handler is responsible for loading and encoding the image;
+/// the UI only passes the [DemoImage] enum value and the typed text.
+final class ChatSubmitted extends ChatEvent {
+  const ChatSubmitted({required this.text, this.image});
 
-  final String message;
-  final InputMessageType type;
+  final String text;
+  final DemoImage? image;
+}
+
+final class AssistantMessageAdded extends ChatEvent {
+  const AssistantMessageAdded(this.text);
+
+  final String text;
 }
 
 final class ChatModeToggled extends ChatEvent {
