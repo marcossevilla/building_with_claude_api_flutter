@@ -1,6 +1,8 @@
 import 'package:building_with_claude_api_flutter/chat/models/demo_image.dart';
+import 'package:building_with_claude_api_flutter/chat/models/demo_pdf.dart';
 import 'package:building_with_claude_api_flutter/chat/widgets/chat_input.dart';
 import 'package:building_with_claude_api_flutter/chat/widgets/image_picker_button.dart';
+import 'package:building_with_claude_api_flutter/chat/widgets/pdf_picker_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,9 +23,12 @@ void main() {
     Widget buildSubject({
       bool isLoading = false,
       DemoImage? selectedImage,
+      DemoPdf? selectedPdf,
       VoidCallback? onSubmit,
       ValueChanged<DemoImage>? onImageSelected,
       VoidCallback? onImageCleared,
+      ValueChanged<DemoPdf>? onPdfSelected,
+      VoidCallback? onPdfCleared,
     }) {
       return Scaffold(
         body: ChatInput(
@@ -32,7 +37,10 @@ void main() {
           onSubmit: onSubmit ?? () {},
           onImageSelected: onImageSelected ?? (_) {},
           onImageCleared: onImageCleared ?? () {},
+          onPdfSelected: onPdfSelected ?? (_) {},
+          onPdfCleared: onPdfCleared ?? () {},
           selectedImage: selectedImage,
+          selectedPdf: selectedPdf,
         ),
       );
     }
@@ -111,6 +119,59 @@ void main() {
       );
     });
 
+    group('PdfPickerButton', () {
+      testWidgets('renders', (tester) async {
+        await tester.pumpApp(buildSubject());
+        expect(find.byType(PdfPickerButton), findsOneWidget);
+      });
+
+      testWidgets('is enabled when isLoading is false', (tester) async {
+        await tester.pumpApp(buildSubject());
+        final button = tester.widget<PdfPickerButton>(
+          find.byType(PdfPickerButton),
+        );
+        expect(button.enabled, isTrue);
+      });
+
+      testWidgets('is disabled when isLoading is true', (tester) async {
+        await tester.pumpApp(buildSubject(isLoading: true));
+        final button = tester.widget<PdfPickerButton>(
+          find.byType(PdfPickerButton),
+        );
+        expect(button.enabled, isFalse);
+      });
+
+      testWidgets('opens PdfPickerSheet on tap', (tester) async {
+        await tester.pumpApp(buildSubject());
+        await tester.tap(find.byType(PdfPickerButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(PdfPickerSheet), findsOneWidget);
+      });
+
+      testWidgets('calls onPdfSelected when a pdf is picked', (tester) async {
+        DemoPdf? pickedPdf;
+
+        await tester.pumpApp(
+          buildSubject(onPdfSelected: (pdf) => pickedPdf = pdf),
+        );
+
+        await tester.tap(find.byType(PdfPickerButton));
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find
+              .descendant(
+                of: find.byType(PdfPickerSheet),
+                matching: find.byType(ListTile),
+              )
+              .first,
+        );
+        await tester.pumpAndSettle();
+
+        expect(pickedPdf, equals(DemoPdf.values.first));
+      });
+    });
+
     group('image preview', () {
       testWidgets('is hidden when selectedImage is null', (tester) async {
         await tester.pumpApp(buildSubject());
@@ -140,6 +201,36 @@ void main() {
 
         await tester.tap(find.byIcon(Icons.close));
 
+        expect(cleared, isTrue);
+      });
+    });
+
+    group('pdf preview', () {
+      testWidgets('is hidden when selectedPdf is null', (tester) async {
+        await tester.pumpApp(buildSubject());
+        expect(find.byType(SelectedPdfPreview), findsNothing);
+      });
+
+      testWidgets('is shown when selectedPdf is set', (tester) async {
+        await tester.pumpApp(buildSubject(selectedPdf: DemoPdf.earth));
+        await tester.pump();
+        expect(find.byType(SelectedPdfPreview), findsOneWidget);
+      });
+
+      testWidgets('calls onPdfCleared when the close button is tapped', (
+        tester,
+      ) async {
+        var cleared = false;
+
+        await tester.pumpApp(
+          buildSubject(
+            selectedPdf: DemoPdf.earth,
+            onPdfCleared: () => cleared = true,
+          ),
+        );
+        await tester.pump();
+
+        await tester.tap(find.byIcon(Icons.close));
         expect(cleared, isTrue);
       });
     });

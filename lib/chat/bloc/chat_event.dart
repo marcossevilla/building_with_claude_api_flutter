@@ -14,9 +14,24 @@ final class ChatMessageReceived extends ChatEvent {
   final InputMessage message;
 }
 
-final class ChatSubmitted extends ChatEvent {
-  const ChatSubmitted({required this.text, this.image});
+sealed class ChatSubmitted extends ChatEvent {
+  const ChatSubmitted({required this.text});
 
   final String text;
-  final DemoImage? image;
+}
+
+final class TextSubmitted extends ChatSubmitted {
+  const TextSubmitted({required super.text});
+}
+
+final class ImageSubmitted extends ChatSubmitted {
+  const ImageSubmitted({required this.image, super.text = ''});
+
+  final DemoImage image;
+}
+
+final class PdfSubmitted extends ChatSubmitted {
+  const PdfSubmitted({required this.pdf, super.text = ''});
+
+  final DemoPdf pdf;
 }

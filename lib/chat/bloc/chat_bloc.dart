@@ -40,26 +40,33 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     ChatSubmitted event,
     Emitter<ChatState> emit,
   ) async {
-    if (event.text.isEmpty && event.image == null) return;
+    if (event is TextSubmitted && event.text.isEmpty) return;
 
-    final InputMessage userMessage;
+    final bytes = switch (event) {
+      TextSubmitted() => null,
+      PdfSubmitted(:final pdf) => await _assetLoader(pdf.assetPath),
+      ImageSubmitted(:final image) => await _assetLoader(image.assetPath),
+    };
 
-    if (event.image case final image?) {
-      final byteData = await _assetLoader(image.assetPath);
-      final imageBase64 = base64Encode(byteData.buffer.asUint8List());
-
-      userMessage = InputMessage.userBlocks([
+    final userMessage = switch (event) {
+      TextSubmitted(:final text) => InputMessage.user(text),
+      PdfSubmitted(:final pdf, :final text) => InputMessage.userBlocks([
+        InputContentBlock.document(
+          DocumentSource.base64Pdf(base64Encode(bytes!.buffer.asUint8List())),
+          title: pdf.displayName,
+        ),
+        if (text.isNotEmpty) InputContentBlock.text(text),
+      ]),
+      ImageSubmitted(:final text) => InputMessage.userBlocks([
         InputContentBlock.image(
           ImageSource.base64(
-            data: imageBase64,
+            data: base64Encode(bytes!.buffer.asUint8List()),
             mediaType: ImageMediaType.png,
           ),
         ),
-        if (event.text.isNotEmpty) InputContentBlock.text(event.text),
-      ]);
-    } else {
-      userMessage = InputMessage.user(event.text);
-    }
+        if (text.isNotEmpty) InputContentBlock.text(text),
+      ]),
+    };
 
     emit(
       state.copyWith(

@@ -2,5 +2,6 @@ export 'chat_input.dart';
 export 'chat_mode_toggle.dart';
 export 'image_picker_button.dart';
 export 'message_bubble.dart';
+export 'pdf_picker_button.dart';
 export 'tool_call_bubble.dart';
 export 'tool_result_bubble.dart';

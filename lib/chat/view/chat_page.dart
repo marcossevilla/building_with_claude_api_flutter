@@ -39,6 +39,7 @@ class ChatView extends StatefulWidget {
 
 class _ChatViewState extends State<ChatView> {
   late final TextEditingController textController;
+  DemoPdf? selectedPdf;
   DemoImage? selectedImage;
 
   @override
@@ -54,7 +55,10 @@ class _ChatViewState extends State<ChatView> {
   }
 
   void onImageSelected(DemoImage image) {
-    setState(() => selectedImage = image);
+    setState(() {
+      selectedPdf = null;
+      selectedImage = image;
+    });
     textController.text = image.suggestedPrompt;
   }
 
@@ -62,15 +66,32 @@ class _ChatViewState extends State<ChatView> {
     setState(() => selectedImage = null);
   }
 
+  void onPdfSelected(DemoPdf pdf) {
+    setState(() {
+      selectedPdf = pdf;
+      selectedImage = null;
+    });
+    textController.text = pdf.suggestedPrompt;
+  }
+
+  void clearPdf() {
+    setState(() => selectedPdf = null);
+  }
+
   void onSubmit() {
+    final text = textController.text.trim();
     context.read<ChatBloc>().add(
-      ChatSubmitted(
-        text: textController.text.trim(),
-        image: selectedImage,
-      ),
+      switch ((selectedImage, selectedPdf)) {
+        (final image?, _) => ImageSubmitted(image: image, text: text),
+        (_, final pdf?) => PdfSubmitted(pdf: pdf, text: text),
+        _ => TextSubmitted(text: text),
+      },
     );
     textController.clear();
-    setState(() => selectedImage = null);
+    setState(() {
+      selectedImage = null;
+      selectedPdf = null;
+    });
   }
 
   @override
@@ -157,9 +178,12 @@ class _ChatViewState extends State<ChatView> {
               isLoading: isLoading,
               controller: textController,
               onSubmit: onSubmit,
+              selectedImage: selectedImage,
               onImageCleared: clearImage,
               onImageSelected: onImageSelected,
-              selectedImage: selectedImage,
+              selectedPdf: selectedPdf,
+              onPdfCleared: clearPdf,
+              onPdfSelected: onPdfSelected,
             ),
           ],
         ),

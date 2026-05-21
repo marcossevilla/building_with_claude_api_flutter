@@ -48,12 +48,12 @@ class ImagePickerSheet extends StatelessWidget {
           children: [
             Text(
               'Select a demo image',
-              style: Theme.of(context).textTheme.titleMedium,
+              style: context.textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             Text(
               'A suggested prompt will be pre-filled — edit it or send as-is.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              style: context.textTheme.bodySmall?.copyWith(
                 color: context.colorScheme.outline,
               ),
             ),
