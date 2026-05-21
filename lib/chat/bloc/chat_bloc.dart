@@ -16,8 +16,8 @@ typedef AssetLoader = Future<ByteData> Function(String key);
 
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
   ChatBloc({required AssetLoader assetLoader})
-      : _assetLoader = assetLoader,
-        super(const ChatState()) {
+    : _assetLoader = assetLoader,
+      super(const ChatState()) {
     on<ChatSubmitted>(_onChatSubmitted);
     on<ChatModeToggled>(_onChatModeToggled);
   }
@@ -35,11 +35,12 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     if (event.image case final image?) {
       final byteData = await _assetLoader(image.assetPath);
       final imageBase64 = base64Encode(byteData.buffer.asUint8List());
+
       userMessage = InputMessage.userBlocks([
         InputContentBlock.image(
           ImageSource.base64(
-            mediaType: ImageMediaType.png,
             data: imageBase64,
+            mediaType: ImageMediaType.png,
           ),
         ),
         if (event.text.isNotEmpty) InputContentBlock.text(event.text),
@@ -54,7 +55,7 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         status: ChatStatus.submitting,
       ),
     );
-    // Reset status so the next submission triggers the listener again.
+
     emit(state.copyWith(status: ChatStatus.idle));
   }
 

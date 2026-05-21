@@ -21,9 +21,9 @@ class ChatModeToggle extends StatelessWidget {
         onChanged: enabled ? onChanged : null,
         thumbIcon: WidgetStateProperty.resolveWith((states) {
           if (states.contains(WidgetState.selected)) {
-            return const Icon(Icons.stream, size: 16);
+            return const Icon(Icons.bolt, size: 16);
           }
-          return const Icon(Icons.bolt, size: 16);
+          return const Icon(Icons.offline_bolt, size: 16);
         }),
       ),
     );

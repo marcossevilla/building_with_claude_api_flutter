@@ -19,10 +19,10 @@ class ChatPage extends StatelessWidget {
           create: (_) => ChatBloc(assetLoader: rootBundle.load),
         ),
         BlocProvider(
-          create: (_) => NormalChatBloc(anthropicRepository: repository),
+          create: (_) => LiveChatBloc(anthropicRepository: repository),
         ),
         BlocProvider(
-          create: (_) => LiveChatBloc(anthropicRepository: repository),
+          create: (_) => NormalChatBloc(anthropicRepository: repository),
         ),
       ],
       child: const ChatView(),
@@ -38,39 +38,39 @@ class ChatView extends StatefulWidget {
 }
 
 class _ChatViewState extends State<ChatView> {
-  late final TextEditingController _textController;
-  DemoImage? _selectedImage;
+  late final TextEditingController textController;
+  DemoImage? selectedImage;
 
   @override
   void initState() {
     super.initState();
-    _textController = TextEditingController();
+    textController = TextEditingController();
   }
 
   @override
   void dispose() {
-    _textController.dispose();
+    textController.dispose();
     super.dispose();
   }
 
-  void _onImageSelected(DemoImage image) {
-    setState(() => _selectedImage = image);
-    _textController.text = image.suggestedPrompt;
+  void onImageSelected(DemoImage image) {
+    setState(() => selectedImage = image);
+    textController.text = image.suggestedPrompt;
   }
 
-  void _clearImage() {
-    setState(() => _selectedImage = null);
+  void clearImage() {
+    setState(() => selectedImage = null);
   }
 
-  void _onSubmit() {
+  void onSubmit() {
     context.read<ChatBloc>().add(
       ChatSubmitted(
-        text: _textController.text.trim(),
-        image: _selectedImage,
+        text: textController.text.trim(),
+        image: selectedImage,
       ),
     );
-    _textController.clear();
-    setState(() => _selectedImage = null);
+    textController.clear();
+    setState(() => selectedImage = null);
   }
 
   @override
@@ -92,12 +92,13 @@ class _ChatViewState extends State<ChatView> {
       listener: (context, state) {
         final message = state.pendingMessage!;
         if (state.useLive) {
-          context.read<LiveChatBloc>().add(LiveChatSubmitted(message: message));
-        } else {
-          context
-              .read<NormalChatBloc>()
-              .add(NormalChatSubmitted(message: message));
+          return context.read<LiveChatBloc>().add(
+            LiveChatSubmitted(message: message),
+          );
         }
+        return context.read<NormalChatBloc>().add(
+          NormalChatSubmitted(message: message),
+        );
       },
       child: Scaffold(
         appBar: AppBar(
@@ -106,8 +107,8 @@ class _ChatViewState extends State<ChatView> {
             BlocSelector<ChatBloc, ChatState, bool>(
               selector: (state) => state.useLive,
               builder: (context, useLive) => ChatModeToggle(
-                enabled: !isLoading,
                 useLive: useLive,
+                enabled: !isLoading,
                 onChanged: (_) {
                   context.read<ChatBloc>().add(const ChatModeToggled());
                 },
@@ -127,12 +128,12 @@ class _ChatViewState extends State<ChatView> {
               ),
             ),
             ChatInput(
-              controller: _textController,
               isLoading: isLoading,
-              selectedImage: _selectedImage,
-              onImageSelected: _onImageSelected,
-              onImageCleared: _clearImage,
-              onSubmit: _onSubmit,
+              controller: textController,
+              onSubmit: onSubmit,
+              onImageCleared: clearImage,
+              onImageSelected: onImageSelected,
+              selectedImage: selectedImage,
             ),
           ],
         ),
