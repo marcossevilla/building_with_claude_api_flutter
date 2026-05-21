@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/chat/chat.dart';
 import 'package:building_with_claude_api_flutter/chat/normal/normal.dart';
@@ -28,20 +26,6 @@ class _NormalChatViewState extends State<NormalChatView> {
     super.dispose();
   }
 
-  void scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (scrollController.hasClients) {
-        unawaited(
-          scrollController.animateTo(
-            scrollController.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOut,
-          ),
-        );
-      }
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return BlocListener<NormalChatBloc, NormalChatState>(
@@ -54,15 +38,14 @@ class _NormalChatViewState extends State<NormalChatView> {
         }
 
         if (state.status == NormalChatStatus.idle &&
-            state.messages.isNotEmpty) {
-          scrollToBottom();
+            state.assistantMessage != null) {
+          scrollController.scrollToBottom();
         }
       },
       child: Column(
         children: [
           Expanded(
-            child: BlocSelector<NormalChatBloc, NormalChatState,
-                List<InputMessage>>(
+            child: BlocSelector<ChatBloc, ChatState, List<InputMessage>>(
               selector: (state) => state.messages,
               builder: (context, messages) {
                 if (messages.isEmpty) {
@@ -76,12 +59,12 @@ class _NormalChatViewState extends State<NormalChatView> {
                   itemBuilder: (context, index) {
                     final message = messages[index];
 
-                    if (message.isToolResultMessage) {
-                      return ToolResultBubble(message: message);
-                    }
-
                     if (message.hasToolUseBlocks) {
                       return ToolCallBubble(message: message);
+                    }
+
+                    if (message.isToolResultMessage) {
+                      return ToolResultBubble(message: message);
                     }
 
                     return MessageBubble(message: message);
@@ -100,24 +83,5 @@ class _NormalChatViewState extends State<NormalChatView> {
         ],
       ),
     );
-  }
-}
-
-extension on InputMessage {
-  bool get isToolResultMessage {
-    if (content is BlocksMessageContent) {
-      final content = this.content as BlocksMessageContent;
-      return content.blocks.isNotEmpty &&
-          content.blocks.every((b) => b is ToolResultInputBlock);
-    }
-    return false;
-  }
-
-  bool get hasToolUseBlocks {
-    if (content is BlocksMessageContent) {
-      final content = this.content as BlocksMessageContent;
-      return content.blocks.any((b) => b is ToolUseInputBlock);
-    }
-    return false;
   }
 }

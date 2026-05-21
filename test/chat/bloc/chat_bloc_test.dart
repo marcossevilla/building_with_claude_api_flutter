@@ -31,29 +31,29 @@ void main() {
       );
 
       blocTest<ChatBloc, ChatState>(
-        'emits [submitting, idle] with pendingMessage for plain text',
+        'emits [submitting, idle] appending user message to messages',
         build: _buildBloc,
         act: (bloc) => bloc.add(const ChatSubmitted(text: 'Hello')),
         expect: () => [
           isA<ChatState>()
               .having((s) => s.status, 'status', ChatStatus.submitting)
               .having(
-                (s) => s.pendingMessage,
-                'pendingMessage',
-                InputMessage.user('Hello'),
+                (s) => s.messages,
+                'messages',
+                [InputMessage.user('Hello')],
               ),
           isA<ChatState>()
               .having((s) => s.status, 'status', ChatStatus.idle)
               .having(
-                (s) => s.pendingMessage,
-                'pendingMessage',
-                InputMessage.user('Hello'),
+                (s) => s.messages,
+                'messages',
+                [InputMessage.user('Hello')],
               ),
         ],
       );
 
       blocTest<ChatBloc, ChatState>(
-        'successive submissions each emit their own pendingMessage',
+        'successive submissions accumulate messages',
         build: _buildBloc,
         act: (bloc) => bloc
           ..add(const ChatSubmitted(text: 'First'))
@@ -63,16 +63,16 @@ void main() {
           isA<ChatState>()
               .having((s) => s.status, 'status', ChatStatus.submitting)
               .having(
-                (s) => s.pendingMessage,
-                'pendingMessage',
-                InputMessage.user('Second'),
+                (s) => s.messages,
+                'messages',
+                [InputMessage.user('First'), InputMessage.user('Second')],
               ),
           isA<ChatState>()
               .having((s) => s.status, 'status', ChatStatus.idle)
               .having(
-                (s) => s.pendingMessage,
-                'pendingMessage',
-                InputMessage.user('Second'),
+                (s) => s.messages,
+                'messages',
+                [InputMessage.user('First'), InputMessage.user('Second')],
               ),
         ],
       );
@@ -92,9 +92,9 @@ void main() {
             isA<ChatState>()
                 .having((s) => s.status, 'status', ChatStatus.submitting)
                 .having(
-                  (s) => s.pendingMessage,
-                  'pendingMessage',
-                  isNotNull,
+                  (s) => s.messages,
+                  'messages',
+                  isNotEmpty,
                 ),
             isA<ChatState>().having(
               (s) => s.status,
@@ -114,17 +114,19 @@ void main() {
             isA<ChatState>()
                 .having((s) => s.status, 'status', ChatStatus.submitting)
                 .having(
-                  (s) => s.pendingMessage,
-                  'pendingMessage',
-                  InputMessage.userBlocks([
-                    InputContentBlock.image(
-                      ImageSource.base64(
-                        mediaType: ImageMediaType.png,
-                        data: expectedBase64,
+                  (s) => s.messages,
+                  'messages',
+                  [
+                    InputMessage.userBlocks([
+                      InputContentBlock.image(
+                        ImageSource.base64(
+                          mediaType: ImageMediaType.png,
+                          data: expectedBase64,
+                        ),
                       ),
-                    ),
-                    InputContentBlock.text('Describe this'),
-                  ]),
+                      InputContentBlock.text('Describe this'),
+                    ]),
+                  ],
                 ),
             isA<ChatState>().having(
               (s) => s.status,
@@ -144,16 +146,18 @@ void main() {
             isA<ChatState>()
                 .having((s) => s.status, 'status', ChatStatus.submitting)
                 .having(
-                  (s) => s.pendingMessage,
-                  'pendingMessage',
-                  InputMessage.userBlocks([
-                    InputContentBlock.image(
-                      ImageSource.base64(
-                        mediaType: ImageMediaType.png,
-                        data: expectedBase64,
+                  (s) => s.messages,
+                  'messages',
+                  [
+                    InputMessage.userBlocks([
+                      InputContentBlock.image(
+                        ImageSource.base64(
+                          mediaType: ImageMediaType.png,
+                          data: expectedBase64,
+                        ),
                       ),
-                    ),
-                  ]),
+                    ]),
+                  ],
                 ),
             isA<ChatState>().having(
               (s) => s.status,
@@ -163,6 +167,26 @@ void main() {
           ],
         );
       });
+    });
+
+    group('ChatMessageReceived', () {
+      final assistantMessage = InputMessage.assistant('Hello back!');
+
+      blocTest<ChatBloc, ChatState>(
+        'appends assistant message to messages',
+        build: _buildBloc,
+        seed: () => ChatState(messages: [InputMessage.user('Hello')]),
+        act: (bloc) => bloc.add(
+          ChatMessageReceived(message: assistantMessage),
+        ),
+        expect: () => [
+          isA<ChatState>().having(
+            (s) => s.messages,
+            'messages',
+            [InputMessage.user('Hello'), assistantMessage],
+          ),
+        ],
+      );
     });
 
     group('ChatModeToggled', () {

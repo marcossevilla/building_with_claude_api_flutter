@@ -5,24 +5,19 @@ enum NormalChatStatus { idle, loading, failure }
 class NormalChatState {
   const NormalChatState({
     this.status = NormalChatStatus.idle,
-    this.messages = const [],
+    this.assistantMessage,
   });
 
   final NormalChatStatus status;
-
-  /// The full conversation history managed by this bloc.
-  ///
-  /// Accumulates both user and assistant [InputMessage]s over the lifetime
-  /// of the feature. Starts empty and grows with each successful round-trip.
-  final List<InputMessage> messages;
+  final InputMessage? assistantMessage;
 
   NormalChatState copyWith({
     NormalChatStatus? status,
-    List<InputMessage>? messages,
+    InputMessage? assistantMessage,
   }) {
     return NormalChatState(
       status: status ?? this.status,
-      messages: messages ?? this.messages,
+      assistantMessage: assistantMessage ?? this.assistantMessage,
     );
   }
 }

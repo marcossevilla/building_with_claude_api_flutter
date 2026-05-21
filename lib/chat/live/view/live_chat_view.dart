@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/chat/chat.dart';
 import 'package:building_with_claude_api_flutter/chat/live/live.dart';
@@ -28,22 +26,12 @@ class _LiveChatViewState extends State<LiveChatView> {
     super.dispose();
   }
 
-  void scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (scrollController.hasClients) {
-        unawaited(
-          scrollController.animateTo(
-            scrollController.position.maxScrollExtent,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOut,
-          ),
-        );
-      }
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
+    final messages = context.select<ChatBloc, List<InputMessage>>(
+      (bloc) => bloc.state.messages,
+    );
+
     return BlocListener<LiveChatBloc, LiveChatState>(
       listenWhen: (prev, curr) =>
           prev.status != curr.status || prev.liveText != curr.liveText,
@@ -54,13 +42,12 @@ class _LiveChatViewState extends State<LiveChatView> {
           );
         }
 
-        scrollToBottom();
+        scrollController.scrollToBottom();
       },
       child: BlocBuilder<LiveChatBloc, LiveChatState>(
         builder: (context, liveState) {
           final isStreaming = liveState.status == LiveChatStatus.loading;
-          final itemCount =
-              liveState.messages.length + (isStreaming ? 1 : 0);
+          final itemCount = messages.length + (isStreaming ? 1 : 0);
 
           if (itemCount == 0) {
             return const Center(child: Text('Start a conversation'));
@@ -71,14 +58,14 @@ class _LiveChatViewState extends State<LiveChatView> {
             controller: scrollController,
             itemCount: itemCount,
             itemBuilder: (context, index) {
-              if (isStreaming && index == liveState.messages.length) {
+              if (isStreaming && index == messages.length) {
                 return StreamingBubble(
                   text: liveState.liveText,
                   toolCalls: liveState.liveToolCalls,
                 );
               }
 
-              final message = liveState.messages[index];
+              final message = messages[index];
 
               if (message.isToolResultMessage) {
                 return ToolResultBubble(message: message);
@@ -94,24 +81,5 @@ class _LiveChatViewState extends State<LiveChatView> {
         },
       ),
     );
-  }
-}
-
-extension on InputMessage {
-  bool get isToolResultMessage {
-    if (content is BlocksMessageContent) {
-      final content = this.content as BlocksMessageContent;
-      return content.blocks.isNotEmpty &&
-          content.blocks.every((b) => b is ToolResultInputBlock);
-    }
-    return false;
-  }
-
-  bool get hasToolUseBlocks {
-    if (content is BlocksMessageContent) {
-      final content = this.content as BlocksMessageContent;
-      return content.blocks.any((b) => b is ToolUseInputBlock);
-    }
-    return false;
   }
 }

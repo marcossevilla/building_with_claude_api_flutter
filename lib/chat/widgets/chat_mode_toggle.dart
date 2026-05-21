@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 class ChatModeToggle extends StatelessWidget {
   const ChatModeToggle({
     required this.useLive,
+    required this.enabled,
     required this.onChanged,
-    this.enabled = true,
     super.key,
   });
 

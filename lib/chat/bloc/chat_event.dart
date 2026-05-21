@@ -8,6 +8,12 @@ final class ChatModeToggled extends ChatEvent {
   const ChatModeToggled();
 }
 
+final class ChatMessageReceived extends ChatEvent {
+  const ChatMessageReceived({required this.message});
+
+  final InputMessage message;
+}
+
 final class ChatSubmitted extends ChatEvent {
   const ChatSubmitted({required this.text, this.image});
 

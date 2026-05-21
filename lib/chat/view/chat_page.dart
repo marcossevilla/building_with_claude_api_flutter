@@ -87,19 +87,45 @@ class _ChatViewState extends State<ChatView> {
             (bloc) => bloc.state.status == NormalChatStatus.loading,
           );
 
-    return BlocListener<ChatBloc, ChatState>(
-      listenWhen: (_, curr) => curr.status == ChatStatus.submitting,
-      listener: (context, state) {
-        final message = state.pendingMessage!;
-        if (state.useLive) {
-          return context.read<LiveChatBloc>().add(
-            LiveChatSubmitted(message: message),
-          );
-        }
-        return context.read<NormalChatBloc>().add(
-          NormalChatSubmitted(message: message),
-        );
-      },
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<ChatBloc, ChatState>(
+          listenWhen: (_, curr) => curr.status == ChatStatus.submitting,
+          listener: (context, state) {
+            if (state.useLive) {
+              context.read<LiveChatBloc>().add(
+                LiveChatSubmitted(messages: state.messages),
+              );
+            } else {
+              context.read<NormalChatBloc>().add(
+                NormalChatSubmitted(messages: state.messages),
+              );
+            }
+          },
+        ),
+        BlocListener<LiveChatBloc, LiveChatState>(
+          listenWhen: (prev, curr) =>
+              prev.status == LiveChatStatus.loading &&
+              curr.status == LiveChatStatus.idle &&
+              curr.assistantMessage != null,
+          listener: (context, state) {
+            context.read<ChatBloc>().add(
+              ChatMessageReceived(message: state.assistantMessage!),
+            );
+          },
+        ),
+        BlocListener<NormalChatBloc, NormalChatState>(
+          listenWhen: (prev, curr) =>
+              prev.status == NormalChatStatus.loading &&
+              curr.status == NormalChatStatus.idle &&
+              curr.assistantMessage != null,
+          listener: (context, state) {
+            context.read<ChatBloc>().add(
+              ChatMessageReceived(message: state.assistantMessage!),
+            );
+          },
+        ),
+      ],
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Chat'),

@@ -22,35 +22,26 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
     LiveChatSubmitted event,
     Emitter<LiveChatState> emit,
   ) async {
-    // Append the user message immediately so the view can render it.
-    final messagesWithUser = [...state.messages, event.message];
-
-    emit(
-      state.copyWith(
-        status: LiveChatStatus.loading,
-        messages: messagesWithUser,
-        liveText: '',
-      ),
-    );
+    emit(const LiveChatState(status: LiveChatStatus.loading));
 
     try {
       final buffer = StringBuffer();
       final toolCalls = <String>[];
 
-      await emit.forEach<ChatStreamEvent>(
-        _anthropicRepository.chatStream(messages: messagesWithUser),
-        onData: (streamEvent) {
-          if (streamEvent is ChatStreamToolCallStartEvent) {
-            toolCalls.add(streamEvent.name);
+      await emit.forEach(
+        _anthropicRepository.chatStream(messages: event.messages),
+        onData: (chatStreamEvent) {
+          if (chatStreamEvent is ChatStreamToolCallStartEvent) {
+            toolCalls.add(chatStreamEvent.name);
             return state.copyWith(
               status: LiveChatStatus.loading,
               liveToolCalls: List.unmodifiable(toolCalls),
             );
           }
 
-          if (streamEvent is! ChatStreamTextEvent) return state;
+          if (chatStreamEvent is! ChatStreamTextEvent) return state;
 
-          buffer.write(streamEvent.text);
+          buffer.write(chatStreamEvent.text);
           return state.copyWith(
             status: LiveChatStatus.loading,
             liveText: buffer.toString(),
@@ -62,16 +53,9 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
         ),
       );
 
-      // Streaming complete: commit the full assistant message to history.
       emit(
-        state.copyWith(
-          status: LiveChatStatus.idle,
-          liveText: '',
-          liveToolCalls: [],
-          messages: [
-            ...messagesWithUser,
-            InputMessage.assistant(buffer.toString()),
-          ],
+        LiveChatState(
+          assistantMessage: InputMessage.assistant(buffer.toString()),
         ),
       );
     } on Exception {

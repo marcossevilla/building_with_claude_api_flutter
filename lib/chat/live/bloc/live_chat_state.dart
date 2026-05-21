@@ -5,39 +5,27 @@ enum LiveChatStatus { idle, loading, failure }
 class LiveChatState {
   const LiveChatState({
     this.status = LiveChatStatus.idle,
-    this.messages = const [],
     this.liveText = '',
     this.liveToolCalls = const [],
+    this.assistantMessage,
   });
 
   final LiveChatStatus status;
-
-  /// The full conversation history managed by this bloc.
-  ///
-  /// Accumulates both user and assistant [InputMessage]s over the lifetime
-  /// of the feature. The user message is appended immediately when the event
-  /// is received; the assistant message is appended once streaming completes.
-  final List<InputMessage> messages;
-
-  /// In-progress streamed text for the current assistant turn.
-  ///
-  /// Reset to empty after streaming completes and the final assistant
-  /// message is appended to [messages].
   final String liveText;
-
   final List<String> liveToolCalls;
+  final InputMessage? assistantMessage;
 
   LiveChatState copyWith({
     LiveChatStatus? status,
-    List<InputMessage>? messages,
     String? liveText,
     List<String>? liveToolCalls,
+    InputMessage? assistantMessage,
   }) {
     return LiveChatState(
       status: status ?? this.status,
-      messages: messages ?? this.messages,
       liveText: liveText ?? this.liveText,
       liveToolCalls: liveToolCalls ?? this.liveToolCalls,
+      assistantMessage: assistantMessage ?? this.assistantMessage,
     );
   }
 }
