@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:anthropic_repository/anthropic_repository.dart';
+import 'package:building_with_claude_api_flutter/app/app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:intl/intl.dart';
@@ -42,7 +43,7 @@ class MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -61,55 +62,7 @@ class MessageBubble extends StatelessWidget {
               )
             : MarkdownBody(
                 data: text,
-                styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
-                    .copyWith(
-                      p: TextStyle(color: colorScheme.onSecondaryContainer),
-                      h1: TextStyle(
-                        color: colorScheme.onSecondaryContainer,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      h2: TextStyle(
-                        color: colorScheme.onSecondaryContainer,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      h3: TextStyle(
-                        color: colorScheme.onSecondaryContainer,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      strong: TextStyle(
-                        color: colorScheme.onSecondaryContainer,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      em: TextStyle(
-                        color: colorScheme.onSecondaryContainer,
-                        fontStyle: FontStyle.italic,
-                      ),
-                      code: TextStyle(
-                        color: colorScheme.onSecondaryContainer,
-                        backgroundColor: colorScheme.secondaryContainer
-                            .withValues(alpha: 0.5),
-                        fontFamily: 'monospace',
-                        fontSize: 13,
-                      ),
-                      codeblockDecoration: BoxDecoration(
-                        color: colorScheme.surface,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: colorScheme.outlineVariant,
-                        ),
-                      ),
-                      blockquoteDecoration: BoxDecoration(
-                        color: colorScheme.secondaryContainer.withValues(
-                          alpha: 0.5,
-                        ),
-                        border: Border(
-                          left: BorderSide(
-                            color: colorScheme.primary,
-                            width: 4,
-                          ),
-                        ),
-                      ),
-                    ),
+                styleSheet: context.theme.markdownStyleSheet,
               ),
       ),
     );

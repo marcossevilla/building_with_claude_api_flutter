@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:anthropic_repository/anthropic_repository.dart';
+import 'package:building_with_claude_api_flutter/app/app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
@@ -27,7 +28,7 @@ class StreamingBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
     final hasText = text.isNotEmpty;
     final hasToolCalls = toolCalls.isNotEmpty;
 
@@ -94,7 +95,7 @@ class ToolChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
 
     return Wrap(
       spacing: 6,
@@ -179,7 +180,7 @@ class _MarkdownWithCursorState extends State<MarkdownWithCursor>
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -188,35 +189,7 @@ class _MarkdownWithCursorState extends State<MarkdownWithCursor>
         Flexible(
           child: MarkdownBody(
             data: widget.text,
-            styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context))
-                .copyWith(
-                  p: TextStyle(
-                    color: colorScheme.onSecondaryContainer,
-                  ),
-                  strong: TextStyle(
-                    color: colorScheme.onSecondaryContainer,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  em: TextStyle(
-                    color: colorScheme.onSecondaryContainer,
-                    fontStyle: FontStyle.italic,
-                  ),
-                  code: TextStyle(
-                    color: colorScheme.onSecondaryContainer,
-                    backgroundColor: colorScheme.secondaryContainer.withValues(
-                      alpha: 0.5,
-                    ),
-                    fontFamily: 'monospace',
-                    fontSize: 13,
-                  ),
-                  codeblockDecoration: BoxDecoration(
-                    color: colorScheme.surface,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: colorScheme.outlineVariant,
-                    ),
-                  ),
-                ),
+            styleSheet: context.theme.markdownStyleSheet,
           ),
         ),
         const SizedBox(width: 2),

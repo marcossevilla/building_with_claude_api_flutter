@@ -1,4 +1,5 @@
-import 'package:building_with_claude_api_flutter/chat/models/demo_image.dart';
+import 'package:building_with_claude_api_flutter/app/app.dart';
+import 'package:building_with_claude_api_flutter/chat/models/models.dart';
 import 'package:flutter/material.dart';
 
 class ImagePickerButton extends StatelessWidget {
@@ -53,7 +54,7 @@ class ImagePickerSheet extends StatelessWidget {
             Text(
               'A suggested prompt will be pre-filled — edit it or send as-is.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.outline,
+                color: context.colorScheme.outline,
               ),
             ),
             const SizedBox(height: 12),

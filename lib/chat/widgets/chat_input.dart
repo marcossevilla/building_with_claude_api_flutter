@@ -1,5 +1,6 @@
-import 'package:building_with_claude_api_flutter/chat/models/demo_image.dart';
-import 'package:building_with_claude_api_flutter/chat/widgets/image_picker_button.dart';
+import 'package:building_with_claude_api_flutter/app/app.dart';
+import 'package:building_with_claude_api_flutter/chat/models/models.dart';
+import 'package:building_with_claude_api_flutter/chat/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 
 class ChatInput extends StatelessWidget {
@@ -104,13 +105,13 @@ class SelectedImagePreview extends StatelessWidget {
             child: Container(
               margin: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
+                color: context.colorScheme.surface,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.close,
                 size: 16,
-                color: Theme.of(context).colorScheme.onSurface,
+                color: context.colorScheme.onSurface,
               ),
             ),
           ),
