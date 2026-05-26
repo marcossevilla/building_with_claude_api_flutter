@@ -99,6 +99,8 @@ class SelectedImagePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+
     return Padding(
       padding: const EdgeInsets.only(left: 8, bottom: 8),
       child: Stack(
@@ -118,13 +120,13 @@ class SelectedImagePreview extends StatelessWidget {
             child: Container(
               margin: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                color: context.colorScheme.surface,
+                color: colorScheme.surface,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.close,
                 size: 16,
-                color: context.colorScheme.onSurface,
+                color: colorScheme.onSurface,
               ),
             ),
           ),
@@ -147,6 +149,9 @@ class SelectedPdfPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+
     return Padding(
       padding: const EdgeInsets.only(left: 8, bottom: 8),
       child: Stack(
@@ -156,7 +161,7 @@ class SelectedPdfPreview extends StatelessWidget {
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: context.colorScheme.surfaceContainerHighest,
+              color: colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(8),
             ),
             child: Column(
@@ -164,13 +169,13 @@ class SelectedPdfPreview extends StatelessWidget {
               children: [
                 Icon(
                   Icons.picture_as_pdf_outlined,
-                  color: context.colorScheme.onSurfaceVariant,
+                  color: colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   pdf.displayName,
-                  style: context.textTheme.labelSmall?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
+                  style: textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
                   ),
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
@@ -183,13 +188,13 @@ class SelectedPdfPreview extends StatelessWidget {
             child: Container(
               margin: const EdgeInsets.all(2),
               decoration: BoxDecoration(
-                color: context.colorScheme.surface,
+                color: colorScheme.surface,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 Icons.close,
                 size: 16,
-                color: context.colorScheme.onSurface,
+                color: colorScheme.onSurface,
               ),
             ),
           ),

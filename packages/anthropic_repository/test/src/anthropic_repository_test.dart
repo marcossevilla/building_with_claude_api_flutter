@@ -103,7 +103,17 @@ void main() {
           client: client,
           systemPrompt: prompt,
         );
-        expect(repo.system, equals(SystemPrompt.text(prompt)));
+        expect(
+          repo.system,
+          equals(
+            SystemPrompt.blocks([
+              const SystemTextBlock(
+                text: prompt,
+                cacheControl: CacheControlEphemeral(),
+              ),
+            ]),
+          ),
+        );
       });
     });
 
@@ -178,8 +188,9 @@ void main() {
         final result = await anthropicRepository.chat(
           messages: [InputMessage.user('hi')],
         );
-        expect(result, isA<List<InputMessage>>());
-        expect(result, isNotEmpty);
+        expect(result.messages, isA<List<InputMessage>>());
+        expect(result.messages, isNotEmpty);
+        expect(result.citations, isEmpty);
       });
 
       test('appends assistant reply to message history', () async {
@@ -192,7 +203,36 @@ void main() {
           messages: inputMessages,
         );
         // Original two messages + one assistant block appended by the loop.
-        expect(result.length, greaterThan(inputMessages.length));
+        expect(result.messages.length, greaterThan(inputMessages.length));
+      });
+
+      test('collects citations from TextBlock responses', () async {
+        const citation = CharLocationCitation(
+          citedText: 'Earth is the third planet',
+          documentIndex: 0,
+          documentTitle: 'earth.pdf',
+          startCharIndex: 0,
+          endCharIndex: 25,
+        );
+        when(() => messagesResource.create(any())).thenAnswer(
+          (_) async => const Message(
+            id: 'msg_test',
+            content: [
+              TextBlock(
+                text: 'According to the document.',
+                citations: [citation],
+              ),
+            ],
+            model: 'claude-sonnet-4-6',
+            usage: Usage(inputTokens: 10, outputTokens: 20),
+          ),
+        );
+
+        final result = await anthropicRepository.chat(
+          messages: [InputMessage.user('Tell me about Earth')],
+        );
+        expect(result.citations, hasLength(1));
+        expect(result.citations.first, isA<CharLocationCitation>());
       });
     });
 
@@ -205,15 +245,15 @@ void main() {
       Stream<MessageStreamEvent> fakeStream(
         List<MessageStreamEvent> extra,
       ) {
-        final startMessage = Message(
+        const startMessage = Message(
           id: 'msg_test',
-          content: const [],
+          content: [],
           model: 'claude-sonnet-4-6',
-          usage: const Usage(inputTokens: 10, outputTokens: 20),
+          usage: Usage(inputTokens: 10, outputTokens: 20),
           stopReason: StopReason.endTurn,
         );
         return Stream.fromIterable([
-          MessageStartEvent(message: startMessage),
+          const MessageStartEvent(message: startMessage),
           ...extra,
           const MessageStopEvent(),
         ]);
@@ -371,6 +411,40 @@ void main() {
           emitsDone,
         );
       });
+
+      test(
+        'yields $ChatStreamCitationEvent from $CitationsDelta events',
+        () async {
+          const citation = CharLocationCitation(
+            citedText: 'Earth is the third planet',
+            documentIndex: 0,
+            documentTitle: 'earth.pdf',
+            startCharIndex: 0,
+            endCharIndex: 25,
+          );
+          when(() => messagesResource.createStream(any())).thenAnswer(
+            (_) => fakeStream([
+              const ContentBlockDeltaEvent(
+                index: 0,
+                delta: CitationsDelta(citation),
+              ),
+            ]),
+          );
+
+          await expectLater(
+            anthropicRepository.chatStream(
+              messages: [InputMessage.user('hi')],
+            ),
+            emitsInOrder([
+              isA<ChatStreamCitationEvent>().having(
+                (e) => e.citation,
+                'citation',
+                isA<CharLocationCitation>(),
+              ),
+            ]),
+          );
+        },
+      );
     });
   });
 }

@@ -1,3 +1,5 @@
+import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
+
 /// {@template chat_stream_event}
 /// A sealed class representing the distinct events that can be emitted during
 /// a streaming chat response, mirroring the chunk types from the Anthropic
@@ -7,6 +9,7 @@
 /// - `toolCallStart` → the model is beginning a tool call (carries the name)
 /// - `inputJson` → a partial JSON fragment for the current tool's input
 /// - `blockStop` → a content block has finished streaming
+/// - `citation` → a citation attached to the preceding text fragment
 /// {@endtemplate}
 sealed class ChatStreamEvent {
   /// {@macro chat_stream_event}
@@ -25,6 +28,10 @@ sealed class ChatStreamEvent {
 
   /// The current content block has finished streaming.
   const factory ChatStreamEvent.blockStop() = ChatStreamBlockStopEvent;
+
+  /// A citation emitted when the model cites a source document.
+  const factory ChatStreamEvent.citation(Citation citation) =
+      ChatStreamCitationEvent;
 }
 
 /// A [ChatStreamEvent] carrying a text delta.
@@ -58,4 +65,13 @@ final class ChatStreamInputJsonEvent extends ChatStreamEvent {
 final class ChatStreamBlockStopEvent extends ChatStreamEvent {
   /// Creates a [ChatStreamBlockStopEvent].
   const ChatStreamBlockStopEvent();
+}
+
+/// A [ChatStreamEvent] carrying a citation from the model's response.
+final class ChatStreamCitationEvent extends ChatStreamEvent {
+  /// Creates a [ChatStreamCitationEvent] with the given [citation].
+  const ChatStreamCitationEvent(this.citation);
+
+  /// The citation emitted by the model.
+  final Citation citation;
 }

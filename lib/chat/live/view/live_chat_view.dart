@@ -32,7 +32,7 @@ class _LiveChatViewState extends State<LiveChatView> {
       (bloc) => bloc.state.messages,
     );
 
-    return BlocListener<LiveChatBloc, LiveChatState>(
+    return BlocConsumer<LiveChatBloc, LiveChatState>(
       listenWhen: (prev, curr) =>
           prev.status != curr.status || prev.liveText != curr.liveText,
       listener: (context, state) {
@@ -44,42 +44,49 @@ class _LiveChatViewState extends State<LiveChatView> {
 
         scrollController.scrollToBottom();
       },
-      child: BlocBuilder<LiveChatBloc, LiveChatState>(
-        builder: (context, liveState) {
-          final isStreaming = liveState.status == LiveChatStatus.loading;
-          final itemCount = messages.length + (isStreaming ? 1 : 0);
 
-          if (itemCount == 0) {
-            return const Center(child: Text('Start a conversation'));
-          }
+      builder: (context, liveState) {
+        final isStreaming = liveState.status == LiveChatStatus.loading;
+        final hasCitations = !isStreaming && liveState.citations.isNotEmpty;
+        final itemCount =
+            messages.length + (isStreaming || hasCitations ? 1 : 0);
 
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            controller: scrollController,
-            itemCount: itemCount,
-            itemBuilder: (context, index) {
-              if (isStreaming && index == messages.length) {
+        if (itemCount == 0) {
+          return const Center(child: Text('Start a conversation'));
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.all(16),
+          controller: scrollController,
+          itemCount: itemCount,
+          itemBuilder: (context, index) {
+            if (index == messages.length) {
+              if (isStreaming) {
                 return StreamingBubble(
                   text: liveState.liveText,
                   toolCalls: liveState.liveToolCalls,
                 );
               }
 
-              final message = messages[index];
+              return CitationsBubble(
+                citations: liveState.citations,
+              );
+            }
 
-              if (message.isToolResultMessage) {
-                return ToolResultBubble(message: message);
-              }
+            final message = messages[index];
 
-              if (message.hasToolUseBlocks) {
-                return ToolCallBubble(message: message);
-              }
+            if (message.isToolResultMessage) {
+              return ToolResultBubble(message: message);
+            }
 
-              return MessageBubble(message: message);
-            },
-          );
-        },
-      ),
+            if (message.hasToolUseBlocks) {
+              return ToolCallBubble(message: message);
+            }
+
+            return MessageBubble(message: message);
+          },
+        );
+      },
     );
   }
 }

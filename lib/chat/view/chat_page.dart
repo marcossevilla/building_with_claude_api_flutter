@@ -80,6 +80,7 @@ class _ChatViewState extends State<ChatView> {
 
   void onSubmit() {
     final text = textController.text.trim();
+
     context.read<ChatBloc>().add(
       switch ((selectedImage, selectedPdf)) {
         (final image?, _) => ImageSubmitted(image: image, text: text),
@@ -87,7 +88,9 @@ class _ChatViewState extends State<ChatView> {
         _ => TextSubmitted(text: text),
       },
     );
+
     textController.clear();
+
     setState(() {
       selectedImage = null;
       selectedPdf = null;

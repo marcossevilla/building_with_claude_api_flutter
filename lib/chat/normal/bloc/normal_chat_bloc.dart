@@ -25,13 +25,14 @@ class NormalChatBloc extends Bloc<NormalChatEvent, NormalChatState> {
     emit(const NormalChatState(status: NormalChatStatus.loading));
 
     try {
-      final updatedMessages = await _anthropicRepository.chat(
+      final result = await _anthropicRepository.chat(
         messages: event.messages,
       );
 
       emit(
         NormalChatState(
-          assistantMessage: updatedMessages.last,
+          citations: result.citations,
+          assistantMessage: result.messages.last,
         ),
       );
     } on Exception {

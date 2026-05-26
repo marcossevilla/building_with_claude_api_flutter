@@ -123,15 +123,16 @@ class AnthropicRepository {
   /// are fed back as a user message.
   ///
   /// This repeats until the model stops for any other reason (e.g.
-  /// [StopReason.endTurn]), at which point the full updated message history is
-  /// returned.
-  Future<List<InputMessage>> chat({
+  /// [StopReason.endTurn]), at which point the full updated message history and
+  /// any collected [Citation]s are returned.
+  Future<ChatResult> chat({
     required List<InputMessage> messages,
     double temperature = 0.0,
     List<String>? stopSequences,
     bool thinking = false,
   }) async {
     var currentMessages = messages;
+    final citations = <Citation>[];
 
     while (true) {
       final response = await _client.messages.create(
@@ -149,6 +150,10 @@ class AnthropicRepository {
         ),
       );
 
+      for (final block in response.content) {
+        if (block is TextBlock) citations.addAll(block.citations ?? const []);
+      }
+
       final assistantBlocks = response.content.map(
         (block) => switch (block) {
           TextBlock(:final text) => TextInputBlock(text),
@@ -163,7 +168,9 @@ class AnthropicRepository {
         InputMessage.assistantBlocks([...assistantBlocks]),
       ];
 
-      if (response.stopReason != StopReason.toolUse) return currentMessages;
+      if (response.stopReason != StopReason.toolUse) {
+        return ChatResult(messages: currentMessages, citations: citations);
+      }
 
       final toolResults = runTools(response.content);
 
@@ -221,6 +228,10 @@ class AnthropicRepository {
 
           if (delta is InputJsonDelta && delta.partialJson.isNotEmpty) {
             yield ChatStreamEvent.inputJson(delta.partialJson);
+          }
+
+          if (delta is CitationsDelta) {
+            yield ChatStreamEvent.citation(delta.citation);
           }
         }
 

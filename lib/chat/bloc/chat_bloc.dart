@@ -52,8 +52,11 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       TextSubmitted(:final text) => InputMessage.user(text),
       PdfSubmitted(:final pdf, :final text) => InputMessage.userBlocks([
         InputContentBlock.document(
-          DocumentSource.base64Pdf(base64Encode(bytes!.buffer.asUint8List())),
+          DocumentSource.base64Pdf(
+            base64Encode(bytes!.buffer.asUint8List()),
+          ),
           title: pdf.displayName,
+          citations: const RequestCitationsConfig(),
         ),
         if (text.isNotEmpty) InputContentBlock.text(text),
       ]),

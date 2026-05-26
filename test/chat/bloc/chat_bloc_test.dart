@@ -201,6 +201,7 @@ void main() {
                       InputContentBlock.document(
                         DocumentSource.base64Pdf(expectedBase64),
                         title: DemoPdf.earth.displayName,
+                        citations: const RequestCitationsConfig(),
                       ),
                       InputContentBlock.text('Summarize this'),
                     ]),
@@ -229,6 +230,7 @@ void main() {
                       InputContentBlock.document(
                         DocumentSource.base64Pdf(expectedBase64),
                         title: DemoPdf.earth.displayName,
+                        citations: const RequestCitationsConfig(),
                       ),
                     ]),
                   ],

@@ -27,6 +27,7 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
     try {
       final buffer = StringBuffer();
       final toolCalls = <String>[];
+      final citations = <Citation>[];
 
       await emit.forEach(
         _anthropicRepository.chatStream(messages: event.messages),
@@ -37,6 +38,11 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
               status: LiveChatStatus.loading,
               liveToolCalls: List.unmodifiable(toolCalls),
             );
+          }
+
+          if (chatStreamEvent is ChatStreamCitationEvent) {
+            citations.add(chatStreamEvent.citation);
+            return state;
           }
 
           if (chatStreamEvent is! ChatStreamTextEvent) return state;
@@ -55,6 +61,7 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
 
       emit(
         LiveChatState(
+          citations: citations,
           assistantMessage: InputMessage.assistant(buffer.toString()),
         ),
       );

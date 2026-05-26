@@ -28,7 +28,7 @@ class _NormalChatViewState extends State<NormalChatView> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<NormalChatBloc, NormalChatState>(
+    return BlocConsumer<NormalChatBloc, NormalChatState>(
       listenWhen: (prev, curr) => prev.status != curr.status,
       listener: (context, state) {
         if (state.status == NormalChatStatus.failure) {
@@ -42,46 +42,67 @@ class _NormalChatViewState extends State<NormalChatView> {
           scrollController.scrollToBottom();
         }
       },
-      child: Column(
-        children: [
-          Expanded(
-            child: BlocSelector<ChatBloc, ChatState, List<InputMessage>>(
-              selector: (state) => state.messages,
-              builder: (context, messages) {
-                if (messages.isEmpty) {
-                  return const Center(child: Text('Start a conversation'));
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  controller: scrollController,
-                  itemCount: messages.length,
-                  itemBuilder: (context, index) {
-                    final message = messages[index];
-
-                    if (message.hasToolUseBlocks) {
-                      return ToolCallBubble(message: message);
-                    }
-
-                    if (message.isToolResultMessage) {
-                      return ToolResultBubble(message: message);
-                    }
-
-                    return MessageBubble(message: message);
-                  },
-                );
-              },
+      builder: (context, state) {
+        return Column(
+          children: [
+            Expanded(
+              child: ChatHistory(
+                scrollController: scrollController,
+              ),
             ),
-          ),
-          BlocSelector<NormalChatBloc, NormalChatState, NormalChatStatus>(
-            selector: (state) => state.status,
-            builder: (context, status) => switch (status) {
-              NormalChatStatus.loading => const LinearProgressIndicator(),
-              _ => const SizedBox.shrink(),
-            },
-          ),
-        ],
-      ),
+            if (state.status == NormalChatStatus.loading)
+              const LinearProgressIndicator(),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class ChatHistory extends StatelessWidget {
+  @visibleForTesting
+  const ChatHistory({
+    required this.scrollController,
+    super.key,
+  });
+
+  final ScrollController scrollController;
+
+  @override
+  Widget build(BuildContext context) {
+    final messages = context.select<ChatBloc, List<InputMessage>>(
+      (b) => b.state.messages,
+    );
+
+    final citations = context.select<NormalChatBloc, List<Citation>>(
+      (b) => b.state.citations,
+    );
+
+    if (messages.isEmpty) {
+      return const Center(child: Text('Start a conversation'));
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      controller: scrollController,
+      itemCount: messages.length + (citations.isNotEmpty ? 1 : 0),
+      itemBuilder: (context, index) {
+        if (index == messages.length) {
+          return CitationsBubble(citations: citations);
+        }
+
+        final message = messages[index];
+
+        if (message.hasToolUseBlocks) {
+          return ToolCallBubble(message: message);
+        }
+
+        if (message.isToolResultMessage) {
+          return ToolResultBubble(message: message);
+        }
+
+        return MessageBubble(message: message);
+      },
     );
   }
 }
