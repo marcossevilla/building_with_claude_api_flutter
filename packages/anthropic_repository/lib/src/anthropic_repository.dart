@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:anthropic_repository/src/models/models.dart';
 import 'package:anthropic_repository/src/tools/tools.dart';
 import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
@@ -116,42 +118,83 @@ class AnthropicRepository {
     );
   }
 
+  /// Uploads a file to the Files API from raw bytes.
+  Future<FileMetadata> uploadFile({
+    required List<int> bytes,
+    required String fileName,
+    String? mimeType,
+  }) {
+    return _client.files.uploadBytes(
+      bytes: bytes is Uint8List ? bytes : Uint8List.fromList(bytes),
+      fileName: fileName,
+      mimeType: mimeType,
+    );
+  }
+
+  /// Downloads the content of a previously uploaded file by its [fileId].
+  Future<Uint8List> downloadFile({required String fileId}) {
+    return _client.files.download(fileId: fileId);
+  }
+
+  /// Deletes a file from the Files API by its [fileId].
+  Future<FileDeleteResponse> deleteFile({required String fileId}) {
+    return _client.files.deleteFile(fileId: fileId);
+  }
+
+  /// Retrieves metadata for a previously uploaded file by its [fileId].
+  Future<FileMetadata> retrieveFile({required String fileId}) {
+    return _client.files.retrieve(fileId: fileId);
+  }
+
   /// Sends a chat message and receives a response from the assistant.
   ///
   /// Runs an agentic loop: whenever the model responds with
   /// [StopReason.toolUse] all requested tools are executed and their results
   /// are fed back as a user message.
-  ///
-  /// This repeats until the model stops for any other reason (e.g.
-  /// [StopReason.endTurn]), at which point the full updated message history and
-  /// any collected [Citation]s are returned.
   Future<ChatResult> chat({
     required List<InputMessage> messages,
     double temperature = 0.0,
     List<String>? stopSequences,
     bool thinking = false,
+    List<ToolDefinition>? extraTools,
+    int? maxTokens,
   }) async {
     var currentMessages = messages;
     final citations = <Citation>[];
+    final fileOutputIds = <String>[];
+    final allTools = [...tools, ...?extraTools];
+    final betas = _betasFor(messages);
 
     while (true) {
       final response = await _client.messages.create(
         MessageCreateRequest(
           model: model.name,
-          tools: tools,
+          tools: allTools,
           system: system,
           messages: currentMessages,
-          maxTokens: maxTokens,
+          maxTokens: maxTokens ?? this.maxTokens,
           temperature: temperature,
           stopSequences: stopSequences,
           thinking: thinking
               ? ThinkingConfig.enabled(budgetTokens: thinkingBudget)
               : ThinkingConfig.disabled(),
         ),
+        betas: betas,
       );
 
       for (final block in response.content) {
         if (block is TextBlock) citations.addAll(block.citations ?? const []);
+        if (block is BashCodeExecutionToolResultBlock) {
+          final content = block.content;
+          if (content['type'] == 'bash_code_execution_result') {
+            final outputs = content['content'] as List<dynamic>? ?? [];
+            for (final output in outputs) {
+              final fileId =
+                  (output as Map<String, dynamic>)['file_id'] as String?;
+              if (fileId != null) fileOutputIds.add(fileId);
+            }
+          }
+        }
       }
 
       final assistantBlocks = response.content.map(
@@ -159,6 +202,29 @@ class AnthropicRepository {
           TextBlock(:final text) => TextInputBlock(text),
           ToolUseBlock(:final id, :final name, :final input) =>
             ToolUseInputBlock(id: id, name: name, input: input),
+          ServerToolUseBlock(:final id, :final name, :final input) =>
+            ServerToolUseInputBlock(id: id, name: name, input: input),
+          ContainerUploadBlock(:final fileId) => ContainerUploadInputBlock(
+            fileId: fileId,
+          ),
+          CodeExecutionToolResultBlock(:final toolUseId, :final content) =>
+            CodeExecutionToolResultInputBlock(
+              toolUseId: toolUseId,
+              content: content,
+            ),
+          BashCodeExecutionToolResultBlock(:final toolUseId, :final content) =>
+            BashCodeExecutionToolResultInputBlock(
+              toolUseId: toolUseId,
+              content: content,
+            ),
+          TextEditorCodeExecutionToolResultBlock(
+            :final toolUseId,
+            :final content,
+          ) =>
+            TextEditorCodeExecutionToolResultInputBlock(
+              toolUseId: toolUseId,
+              content: content,
+            ),
           _ => TextInputBlock(block.toJson().toString()),
         },
       );
@@ -169,7 +235,11 @@ class AnthropicRepository {
       ];
 
       if (response.stopReason != StopReason.toolUse) {
-        return ChatResult(messages: currentMessages, citations: citations);
+        return ChatResult(
+          messages: currentMessages,
+          citations: citations,
+          fileOutputIds: fileOutputIds,
+        );
       }
 
       final toolResults = runTools(response.content);
@@ -187,6 +257,9 @@ class AnthropicRepository {
   /// [StopReason.toolUse] all requested tools are executed and their results
   /// are fed back as a user message.
   ///
+  /// Pass [extraTools] to include additional tools such as code execution
+  /// (see [chat] for an example).
+  ///
   /// This repeats until the model stops for any other reason,
   /// at which point the stream closes.
   Stream<ChatStreamEvent> chatStream({
@@ -195,8 +268,12 @@ class AnthropicRepository {
     ToolChoice? toolChoice,
     double temperature = 0.0,
     List<String>? stopSequences,
+    List<ToolDefinition>? extraTools,
+    int? maxTokens,
   }) async* {
     var currentMessages = messages;
+    final allTools = [...tools, ...?extraTools];
+    final betas = _betasFor(messages);
 
     while (true) {
       final accumulator = MessageStreamAccumulator();
@@ -204,10 +281,10 @@ class AnthropicRepository {
       final events = _client.messages.createStream(
         MessageCreateRequest(
           model: model.name,
-          tools: tools,
+          tools: allTools,
           system: system,
           messages: currentMessages,
-          maxTokens: maxTokens,
+          maxTokens: maxTokens ?? this.maxTokens,
           toolChoice: toolChoice,
           temperature: temperature,
           stopSequences: stopSequences,
@@ -215,6 +292,7 @@ class AnthropicRepository {
               ? ThinkingConfig.enabled(budgetTokens: thinkingBudget)
               : ThinkingConfig.disabled(),
         ),
+        betas: betas,
       );
 
       await for (final event in events) {
@@ -239,6 +317,8 @@ class AnthropicRepository {
           final block = event.contentBlock;
           if (block is ToolUseBlock) {
             yield ChatStreamEvent.toolCallStart(block.name);
+          } else if (block is ServerToolUseBlock) {
+            yield ChatStreamEvent.toolCallStart(block.name);
           }
         }
 
@@ -249,11 +329,48 @@ class AnthropicRepository {
 
       final response = accumulator.toMessage();
 
+      for (final block in response.content) {
+        if (block is BashCodeExecutionToolResultBlock) {
+          final content = block.content;
+          if (content['type'] == 'bash_code_execution_result') {
+            final outputs = content['content'] as List<dynamic>? ?? [];
+            for (final output in outputs) {
+              final fileId =
+                  (output as Map<String, dynamic>)['file_id'] as String?;
+              if (fileId != null) yield ChatStreamEvent.fileOutput(fileId);
+            }
+          }
+        }
+      }
+
       final assistantBlocks = response.content.map(
         (block) => switch (block) {
           TextBlock(:final text) => TextInputBlock(text),
           ToolUseBlock(:final id, :final name, :final input) =>
             ToolUseInputBlock(id: id, name: name, input: input),
+          ServerToolUseBlock(:final id, :final name, :final input) =>
+            ServerToolUseInputBlock(id: id, name: name, input: input),
+          ContainerUploadBlock(:final fileId) => ContainerUploadInputBlock(
+            fileId: fileId,
+          ),
+          CodeExecutionToolResultBlock(:final toolUseId, :final content) =>
+            CodeExecutionToolResultInputBlock(
+              toolUseId: toolUseId,
+              content: content,
+            ),
+          BashCodeExecutionToolResultBlock(:final toolUseId, :final content) =>
+            BashCodeExecutionToolResultInputBlock(
+              toolUseId: toolUseId,
+              content: content,
+            ),
+          TextEditorCodeExecutionToolResultBlock(
+            :final toolUseId,
+            :final content,
+          ) =>
+            TextEditorCodeExecutionToolResultInputBlock(
+              toolUseId: toolUseId,
+              content: content,
+            ),
           _ => TextInputBlock(block.toJson().toString()),
         },
       );
@@ -263,7 +380,10 @@ class AnthropicRepository {
         InputMessage.assistantBlocks([...assistantBlocks]),
       ];
 
-      if (response.stopReason != StopReason.toolUse) return;
+      if (response.stopReason != StopReason.toolUse) {
+        yield ChatStreamEvent.complete(currentMessages.last);
+        return;
+      }
 
       final toolResults = runTools(response.content);
 
@@ -274,6 +394,15 @@ class AnthropicRepository {
 
       if (toolChoice != null) return;
     }
+  }
+
+  /// Returns `['files-api-2025-04-14']` when any message carries a
+  /// [ContainerUploadInputBlock], so the Messages API accepts those blocks.
+  List<String> _betasFor(List<InputMessage> messages) {
+    final hasContainerUpload = messages.any(
+      (m) => m.blocks.any((b) => b is ContainerUploadInputBlock),
+    );
+    return hasContainerUpload ? ['files-api-2025-04-14'] : const [];
   }
 
   /// Executes any tool requests found in the provided content blocks

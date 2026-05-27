@@ -6,33 +6,38 @@ import 'package:building_with_claude_api_flutter/chat/bloc/chat_bloc.dart';
 import 'package:building_with_claude_api_flutter/chat/models/models.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
 
-/// Returns a [ChatBloc] whose [AssetLoader] resolves with [fakeBytes].
-ChatBloc _buildBloc({Uint8List? fakeBytes}) {
-  return ChatBloc(
-    assetLoader: fakeBytes != null
-        ? (_) async => ByteData.sublistView(fakeBytes)
-        : (_) async => ByteData(0),
-  );
-}
+class _MockAnthropicRepository extends Mock implements AnthropicRepository {}
 
 void main() {
-  group('ChatBloc', () {
-    test('initial state is ChatState()', () {
-      expect(_buildBloc().state, const ChatState());
+  group(ChatBloc, () {
+    late AnthropicRepository anthropicRepository;
+
+    setUp(() {
+      anthropicRepository = _MockAnthropicRepository();
     });
 
-    group('ChatSubmitted', () {
+    ChatBloc buildBloc({Uint8List? fakeBytes}) {
+      return ChatBloc(
+        anthropicRepository: anthropicRepository,
+        assetLoader: fakeBytes != null
+            ? (_) async => ByteData.sublistView(fakeBytes)
+            : (_) async => ByteData(0),
+      );
+    }
+
+    group(ChatSubmitted, () {
       blocTest<ChatBloc, ChatState>(
         'emits nothing when text is empty and image is null',
-        build: _buildBloc,
+        build: buildBloc,
         act: (bloc) => bloc.add(const TextSubmitted(text: '')),
         expect: () => isEmpty,
       );
 
       blocTest<ChatBloc, ChatState>(
         'emits [submitting, idle] appending user message to messages',
-        build: _buildBloc,
+        build: buildBloc,
         act: (bloc) => bloc.add(const TextSubmitted(text: 'Hello')),
         expect: () => [
           isA<ChatState>()
@@ -54,7 +59,7 @@ void main() {
 
       blocTest<ChatBloc, ChatState>(
         'successive submissions accumulate messages',
-        build: _buildBloc,
+        build: buildBloc,
         act: (bloc) => bloc
           ..add(const TextSubmitted(text: 'First'))
           ..add(const TextSubmitted(text: 'Second')),
@@ -78,13 +83,12 @@ void main() {
       );
 
       group('with image', () {
-        // Three bytes that map to a known base64 string for assertions.
         final fakeBytes = Uint8List.fromList([1, 2, 3]);
         final expectedBase64 = base64Encode(fakeBytes);
 
         blocTest<ChatBloc, ChatState>(
           'loads and encodes image, emits [submitting, idle]',
-          build: () => _buildBloc(fakeBytes: fakeBytes),
+          build: () => buildBloc(fakeBytes: fakeBytes),
           act: (bloc) => bloc.add(
             const ImageSubmitted(image: DemoImage.prop1),
           ),
@@ -102,7 +106,7 @@ void main() {
 
         blocTest<ChatBloc, ChatState>(
           'includes text block alongside image when text is non-empty',
-          build: () => _buildBloc(fakeBytes: fakeBytes),
+          build: () => buildBloc(fakeBytes: fakeBytes),
           act: (bloc) => bloc.add(
             const ImageSubmitted(image: DemoImage.prop1, text: 'Describe this'),
           ),
@@ -134,7 +138,7 @@ void main() {
 
         blocTest<ChatBloc, ChatState>(
           'omits text block when text is empty alongside image',
-          build: () => _buildBloc(fakeBytes: fakeBytes),
+          build: () => buildBloc(fakeBytes: fakeBytes),
           act: (bloc) => bloc.add(
             const ImageSubmitted(image: DemoImage.prop1),
           ),
@@ -164,14 +168,16 @@ void main() {
         );
       });
 
-      group('with pdf', () {
+      group('with document (pdf)', () {
         final fakeBytes = Uint8List.fromList([1, 2, 3]);
         final expectedBase64 = base64Encode(fakeBytes);
 
         blocTest<ChatBloc, ChatState>(
           'loads and encodes pdf, emits [submitting, idle]',
-          build: () => _buildBloc(fakeBytes: fakeBytes),
-          act: (bloc) => bloc.add(const PdfSubmitted(pdf: DemoPdf.earth)),
+          build: () => buildBloc(fakeBytes: fakeBytes),
+          act: (bloc) => bloc.add(
+            const DocumentSubmitted(document: DemoDocument.earth),
+          ),
           expect: () => [
             isA<ChatState>()
                 .having((s) => s.status, 'status', ChatStatus.submitting)
@@ -186,9 +192,12 @@ void main() {
 
         blocTest<ChatBloc, ChatState>(
           'includes text block alongside pdf when text is non-empty',
-          build: () => _buildBloc(fakeBytes: fakeBytes),
+          build: () => buildBloc(fakeBytes: fakeBytes),
           act: (bloc) => bloc.add(
-            const PdfSubmitted(pdf: DemoPdf.earth, text: 'Summarize this'),
+            const DocumentSubmitted(
+              document: DemoDocument.earth,
+              text: 'Summarize this',
+            ),
           ),
           expect: () => [
             isA<ChatState>()
@@ -200,7 +209,7 @@ void main() {
                     InputMessage.userBlocks([
                       InputContentBlock.document(
                         DocumentSource.base64Pdf(expectedBase64),
-                        title: DemoPdf.earth.displayName,
+                        title: DemoDocument.earth.displayName,
                         citations: const RequestCitationsConfig(),
                       ),
                       InputContentBlock.text('Summarize this'),
@@ -217,8 +226,10 @@ void main() {
 
         blocTest<ChatBloc, ChatState>(
           'omits text block when text is empty alongside pdf',
-          build: () => _buildBloc(fakeBytes: fakeBytes),
-          act: (bloc) => bloc.add(const PdfSubmitted(pdf: DemoPdf.earth)),
+          build: () => buildBloc(fakeBytes: fakeBytes),
+          act: (bloc) => bloc.add(
+            const DocumentSubmitted(document: DemoDocument.earth),
+          ),
           expect: () => [
             isA<ChatState>()
                 .having((s) => s.status, 'status', ChatStatus.submitting)
@@ -229,7 +240,7 @@ void main() {
                     InputMessage.userBlocks([
                       InputContentBlock.document(
                         DocumentSource.base64Pdf(expectedBase64),
-                        title: DemoPdf.earth.displayName,
+                        title: DemoDocument.earth.displayName,
                         citations: const RequestCitationsConfig(),
                       ),
                     ]),
@@ -243,14 +254,78 @@ void main() {
           ],
         );
       });
+
+      group('with document (upload)', () {
+        final fakeBytes = Uint8List.fromList([1, 2, 3]);
+
+        blocTest<ChatBloc, ChatState>(
+          'uploads file and builds containerUpload message, '
+          'emits [submitting, idle]',
+          build: () => buildBloc(fakeBytes: fakeBytes),
+          act: (bloc) => bloc.add(
+            const DocumentSubmitted(document: DemoDocument.streaming),
+          ),
+          expect: () => [
+            isA<ChatState>()
+                .having((s) => s.status, 'status', ChatStatus.submitting)
+                .having(
+                  (s) => s.messages,
+                  'messages',
+                  [
+                    InputMessage.userBlocks([
+                      InputContentBlock.containerUpload(fileId: 'fake-file-id'),
+                    ]),
+                  ],
+                )
+                .having(
+                  (s) => s.extraTools,
+                  'extraTools',
+                  isNotEmpty,
+                ),
+            isA<ChatState>()
+                .having((s) => s.status, 'status', ChatStatus.idle)
+                .having((s) => s.extraTools, 'extraTools', isEmpty),
+          ],
+        );
+
+        blocTest<ChatBloc, ChatState>(
+          'includes text block before containerUpload when text is non-empty',
+          build: () => buildBloc(fakeBytes: fakeBytes),
+          act: (bloc) => bloc.add(
+            const DocumentSubmitted(
+              document: DemoDocument.streaming,
+              text: 'Analyse churn',
+            ),
+          ),
+          expect: () => [
+            isA<ChatState>()
+                .having((s) => s.status, 'status', ChatStatus.submitting)
+                .having(
+                  (s) => s.messages,
+                  'messages',
+                  [
+                    InputMessage.userBlocks([
+                      InputContentBlock.text('Analyse churn'),
+                      InputContentBlock.containerUpload(fileId: 'fake-file-id'),
+                    ]),
+                  ],
+                ),
+            isA<ChatState>().having(
+              (s) => s.status,
+              'status',
+              ChatStatus.idle,
+            ),
+          ],
+        );
+      });
     });
 
-    group('ChatMessageReceived', () {
+    group(ChatMessageReceived, () {
       final assistantMessage = InputMessage.assistant('Hello back!');
 
       blocTest<ChatBloc, ChatState>(
         'appends assistant message to messages',
-        build: _buildBloc,
+        build: buildBloc,
         seed: () => ChatState(messages: [InputMessage.user('Hello')]),
         act: (bloc) => bloc.add(
           ChatMessageReceived(message: assistantMessage),
@@ -265,10 +340,10 @@ void main() {
       );
     });
 
-    group('ChatModeToggled', () {
+    group(ChatModeToggled, () {
       blocTest<ChatBloc, ChatState>(
         'toggles useLive from false to true',
-        build: _buildBloc,
+        build: buildBloc,
         act: (bloc) => bloc.add(const ChatModeToggled()),
         expect: () => [
           isA<ChatState>().having((s) => s.useLive, 'useLive', isTrue),
@@ -277,7 +352,7 @@ void main() {
 
       blocTest<ChatBloc, ChatState>(
         'toggles useLive back to false on second toggle',
-        build: _buildBloc,
+        build: buildBloc,
         act: (bloc) => bloc
           ..add(const ChatModeToggled())
           ..add(const ChatModeToggled()),

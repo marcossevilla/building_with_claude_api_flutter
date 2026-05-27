@@ -30,8 +30,8 @@ final class ImageSubmitted extends ChatSubmitted {
   final DemoImage image;
 }
 
-final class PdfSubmitted extends ChatSubmitted {
-  const PdfSubmitted({required this.pdf, super.text = ''});
+final class DocumentSubmitted extends ChatSubmitted {
+  const DocumentSubmitted({required this.document, super.text = ''});
 
-  final DemoPdf pdf;
+  final DemoDocument document;
 }

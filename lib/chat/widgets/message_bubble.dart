@@ -1,11 +1,20 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/app/app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:intl/intl.dart';
+
+void _openFullscreen(BuildContext context, Uint8List bytes) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => FullscreenImageViewer(bytes: bytes),
+    ),
+  );
+}
 
 class MessageBubble extends StatelessWidget {
   const MessageBubble({required this.message, super.key});
@@ -41,8 +50,33 @@ class MessageBubble extends StatelessWidget {
     };
   }
 
+  bool get _isStandaloneImage {
+    if (isUser) return false;
+    final blocks = switch (message.content) {
+      BlocksMessageContent(:final blocks) => blocks,
+      _ => const <InputContentBlock>[],
+    };
+    return blocks.isNotEmpty &&
+        blocks.every((b) => b is ImageInputBlock) &&
+        text.isEmpty;
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_isStandaloneImage) {
+      final blocks = (message.content as BlocksMessageContent).blocks
+          .cast<ImageInputBlock>();
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final block in blocks)
+            _GeneratedImageView(
+              bytes: base64Decode((block.source as Base64ImageSource).data),
+            ),
+        ],
+      );
+    }
+
     final size = MediaQuery.sizeOf(context);
     final colorScheme = context.colorScheme;
 
@@ -60,7 +94,7 @@ class MessageBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (isUser) AttachmentPreviews(content: message.content),
+            AttachmentPreviews(content: message.content),
             if (text.isNotEmpty && isUser)
               Text(
                 text,
@@ -72,6 +106,61 @@ class MessageBubble extends StatelessWidget {
                 styleSheet: context.theme.markdownStyleSheet,
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GeneratedImageView extends StatelessWidget {
+  const _GeneratedImageView({required this.bytes});
+
+  final Uint8List bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
+      child: Center(
+        child: GestureDetector(
+          onTap: () => _openFullscreen(context, bytes),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: context.colorScheme.outlineVariant,
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.memory(bytes, fit: BoxFit.fitWidth),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class FullscreenImageViewer extends StatelessWidget {
+  const FullscreenImageViewer({required this.bytes, super.key});
+
+  final Uint8List bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: Center(
+        child: InteractiveViewer(
+          minScale: 0.5,
+          maxScale: 4,
+          child: Image.memory(bytes, fit: BoxFit.contain),
         ),
       ),
     );
@@ -99,6 +188,7 @@ class AttachmentPreviews extends StatelessWidget {
         DocumentInputBlock(:final title) => DocumentAttachmentPreview(
           title: title,
         ),
+        ContainerUploadInputBlock() => const FileAttachmentPreview(),
         _ => null,
       },
     );
@@ -121,15 +211,61 @@ class ImageAttachmentPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bytes = base64Decode(source.data);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: Image.memory(
-          base64Decode(source.data),
-          fit: BoxFit.cover,
-          width: 160,
-          height: 160,
+      child: GestureDetector(
+        onTap: () => _openFullscreen(context, bytes),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            width: 160,
+            height: 160,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class FileAttachmentPreview extends StatelessWidget {
+  @visibleForTesting
+  const FileAttachmentPreview({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        width: 160,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.attach_file,
+              size: 20,
+              color: colorScheme.onPrimaryContainer,
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'File',
+                style: context.textTheme.labelMedium?.copyWith(
+                  color: colorScheme.onPrimaryContainer,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
         ),
       ),
     );

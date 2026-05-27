@@ -10,10 +10,10 @@ class ChatInput extends StatelessWidget {
     required this.onSubmit,
     required this.onImageCleared,
     required this.onImageSelected,
-    required this.onPdfCleared,
-    required this.onPdfSelected,
+    required this.onDocumentCleared,
+    required this.onDocumentSelected,
     this.selectedImage,
-    this.selectedPdf,
+    this.selectedDocument,
     super.key,
   });
 
@@ -25,9 +25,9 @@ class ChatInput extends StatelessWidget {
   final VoidCallback onImageCleared;
   final ValueChanged<DemoImage> onImageSelected;
 
-  final DemoPdf? selectedPdf;
-  final VoidCallback onPdfCleared;
-  final ValueChanged<DemoPdf> onPdfSelected;
+  final DemoDocument? selectedDocument;
+  final VoidCallback onDocumentCleared;
+  final ValueChanged<DemoDocument> onDocumentSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -43,17 +43,20 @@ class ChatInput extends StatelessWidget {
                 image: selectedImage!,
                 onClear: onImageCleared,
               ),
-            if (selectedPdf != null)
-              SelectedPdfPreview(pdf: selectedPdf!, onClear: onPdfCleared),
+            if (selectedDocument != null)
+              SelectedDocumentPreview(
+                document: selectedDocument!,
+                onClear: onDocumentCleared,
+              ),
             Row(
               children: [
                 ImagePickerButton(
                   enabled: !isLoading,
                   onSelected: onImageSelected,
                 ),
-                PdfPickerButton(
+                DocumentPickerButton(
                   enabled: !isLoading,
-                  onSelected: onPdfSelected,
+                  onSelected: onDocumentSelected,
                 ),
                 Expanded(
                   child: TextField(
@@ -113,74 +116,6 @@ class SelectedImagePreview extends StatelessWidget {
               fit: BoxFit.cover,
               width: 80,
               height: 80,
-            ),
-          ),
-          GestureDetector(
-            onTap: onClear,
-            child: Container(
-              margin: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: colorScheme.surface,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.close,
-                size: 16,
-                color: colorScheme.onSurface,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class SelectedPdfPreview extends StatelessWidget {
-  @visibleForTesting
-  const SelectedPdfPreview({
-    required this.pdf,
-    required this.onClear,
-    super.key,
-  });
-
-  final DemoPdf pdf;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = context.textTheme;
-    final colorScheme = context.colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.only(left: 8, bottom: 8),
-      child: Stack(
-        alignment: Alignment.topRight,
-        children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.picture_as_pdf_outlined,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  pdf.displayName,
-                  style: textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
-              ],
             ),
           ),
           GestureDetector(

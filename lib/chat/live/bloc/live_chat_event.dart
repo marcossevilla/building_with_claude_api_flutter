@@ -4,13 +4,14 @@ sealed class LiveChatEvent {
   const LiveChatEvent();
 }
 
-/// Submits the full conversation [messages] using the streaming
-/// [AnthropicRepository.chatStream] method.
-///
-/// The caller (ChatPage) appends the user message to the shared history
-/// before dispatching this event; [messages] already includes it.
 final class LiveChatSubmitted extends LiveChatEvent {
-  const LiveChatSubmitted({required this.messages});
+  const LiveChatSubmitted({
+    required this.messages,
+    this.extraTools = const [],
+    this.maxTokens,
+  });
 
   final List<InputMessage> messages;
+  final List<ToolDefinition> extraTools;
+  final int? maxTokens;
 }

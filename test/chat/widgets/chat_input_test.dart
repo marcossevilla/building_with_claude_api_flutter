@@ -1,8 +1,8 @@
+import 'package:building_with_claude_api_flutter/chat/models/demo_document.dart';
 import 'package:building_with_claude_api_flutter/chat/models/demo_image.dart';
-import 'package:building_with_claude_api_flutter/chat/models/demo_pdf.dart';
 import 'package:building_with_claude_api_flutter/chat/widgets/chat_input.dart';
+import 'package:building_with_claude_api_flutter/chat/widgets/document_picker_button.dart';
 import 'package:building_with_claude_api_flutter/chat/widgets/image_picker_button.dart';
-import 'package:building_with_claude_api_flutter/chat/widgets/pdf_picker_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,12 +23,12 @@ void main() {
     Widget buildSubject({
       bool isLoading = false,
       DemoImage? selectedImage,
-      DemoPdf? selectedPdf,
+      DemoDocument? selectedDocument,
       VoidCallback? onSubmit,
       ValueChanged<DemoImage>? onImageSelected,
       VoidCallback? onImageCleared,
-      ValueChanged<DemoPdf>? onPdfSelected,
-      VoidCallback? onPdfCleared,
+      ValueChanged<DemoDocument>? onDocumentSelected,
+      VoidCallback? onDocumentCleared,
     }) {
       return Scaffold(
         body: ChatInput(
@@ -37,10 +37,10 @@ void main() {
           onSubmit: onSubmit ?? () {},
           onImageSelected: onImageSelected ?? (_) {},
           onImageCleared: onImageCleared ?? () {},
-          onPdfSelected: onPdfSelected ?? (_) {},
-          onPdfCleared: onPdfCleared ?? () {},
+          onDocumentSelected: onDocumentSelected ?? (_) {},
+          onDocumentCleared: onDocumentCleared ?? () {},
           selectedImage: selectedImage,
-          selectedPdf: selectedPdf,
+          selectedDocument: selectedDocument,
         ),
       );
     }
@@ -119,57 +119,62 @@ void main() {
       );
     });
 
-    group('PdfPickerButton', () {
+    group('DocumentPickerButton', () {
       testWidgets('renders', (tester) async {
         await tester.pumpApp(buildSubject());
-        expect(find.byType(PdfPickerButton), findsOneWidget);
+        expect(find.byType(DocumentPickerButton), findsOneWidget);
       });
 
       testWidgets('is enabled when isLoading is false', (tester) async {
         await tester.pumpApp(buildSubject());
-        final button = tester.widget<PdfPickerButton>(
-          find.byType(PdfPickerButton),
+        final button = tester.widget<DocumentPickerButton>(
+          find.byType(DocumentPickerButton),
         );
         expect(button.enabled, isTrue);
       });
 
       testWidgets('is disabled when isLoading is true', (tester) async {
         await tester.pumpApp(buildSubject(isLoading: true));
-        final button = tester.widget<PdfPickerButton>(
-          find.byType(PdfPickerButton),
+        final button = tester.widget<DocumentPickerButton>(
+          find.byType(DocumentPickerButton),
         );
         expect(button.enabled, isFalse);
       });
 
-      testWidgets('opens PdfPickerSheet on tap', (tester) async {
+      testWidgets('opens DocumentPickerSheet on tap', (tester) async {
         await tester.pumpApp(buildSubject());
-        await tester.tap(find.byType(PdfPickerButton));
+        await tester.tap(find.byType(DocumentPickerButton));
         await tester.pumpAndSettle();
-        expect(find.byType(PdfPickerSheet), findsOneWidget);
+        expect(find.byType(DocumentPickerSheet), findsOneWidget);
       });
 
-      testWidgets('calls onPdfSelected when a pdf is picked', (tester) async {
-        DemoPdf? pickedPdf;
+      testWidgets(
+        'calls onDocumentSelected when a document is picked',
+        (tester) async {
+          DemoDocument? pickedDocument;
 
-        await tester.pumpApp(
-          buildSubject(onPdfSelected: (pdf) => pickedPdf = pdf),
-        );
+          await tester.pumpApp(
+            buildSubject(
+              onDocumentSelected: (doc) => pickedDocument = doc,
+            ),
+          );
 
-        await tester.tap(find.byType(PdfPickerButton));
-        await tester.pumpAndSettle();
+          await tester.tap(find.byType(DocumentPickerButton));
+          await tester.pumpAndSettle();
 
-        await tester.tap(
-          find
-              .descendant(
-                of: find.byType(PdfPickerSheet),
-                matching: find.byType(ListTile),
-              )
-              .first,
-        );
-        await tester.pumpAndSettle();
+          await tester.tap(
+            find
+                .descendant(
+                  of: find.byType(DocumentPickerSheet),
+                  matching: find.byType(ListTile),
+                )
+                .first,
+          );
+          await tester.pumpAndSettle();
 
-        expect(pickedPdf, equals(DemoPdf.values.first));
-      });
+          expect(pickedDocument, equals(DemoDocument.values.first));
+        },
+      );
     });
 
     group('image preview', () {
@@ -205,34 +210,37 @@ void main() {
       });
     });
 
-    group('pdf preview', () {
-      testWidgets('is hidden when selectedPdf is null', (tester) async {
+    group('document preview', () {
+      testWidgets('is hidden when selectedDocument is null', (tester) async {
         await tester.pumpApp(buildSubject());
-        expect(find.byType(SelectedPdfPreview), findsNothing);
+        expect(find.byType(SelectedDocumentPreview), findsNothing);
       });
 
-      testWidgets('is shown when selectedPdf is set', (tester) async {
-        await tester.pumpApp(buildSubject(selectedPdf: DemoPdf.earth));
-        await tester.pump();
-        expect(find.byType(SelectedPdfPreview), findsOneWidget);
-      });
-
-      testWidgets('calls onPdfCleared when the close button is tapped', (
-        tester,
-      ) async {
-        var cleared = false;
-
+      testWidgets('is shown when selectedDocument is set', (tester) async {
         await tester.pumpApp(
-          buildSubject(
-            selectedPdf: DemoPdf.earth,
-            onPdfCleared: () => cleared = true,
-          ),
+          buildSubject(selectedDocument: DemoDocument.earth),
         );
         await tester.pump();
-
-        await tester.tap(find.byIcon(Icons.close));
-        expect(cleared, isTrue);
+        expect(find.byType(SelectedDocumentPreview), findsOneWidget);
       });
+
+      testWidgets(
+        'calls onDocumentCleared when the close button is tapped',
+        (tester) async {
+          var cleared = false;
+
+          await tester.pumpApp(
+            buildSubject(
+              selectedDocument: DemoDocument.earth,
+              onDocumentCleared: () => cleared = true,
+            ),
+          );
+          await tester.pump();
+
+          await tester.tap(find.byIcon(Icons.close));
+          expect(cleared, isTrue);
+        },
+      );
     });
 
     group('send button', () {

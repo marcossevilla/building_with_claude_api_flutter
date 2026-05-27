@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:bloc/bloc.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
@@ -28,9 +30,15 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
       final buffer = StringBuffer();
       final toolCalls = <String>[];
       final citations = <Citation>[];
+      final fileOutputIds = <String>[];
+      InputMessage? completeMessage;
 
       await emit.forEach(
-        _anthropicRepository.chatStream(messages: event.messages),
+        _anthropicRepository.chatStream(
+          messages: event.messages,
+          extraTools: event.extraTools.isNotEmpty ? event.extraTools : null,
+          maxTokens: event.maxTokens,
+        ),
         onData: (chatStreamEvent) {
           if (chatStreamEvent is ChatStreamToolCallStartEvent) {
             toolCalls.add(chatStreamEvent.name);
@@ -42,6 +50,16 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
 
           if (chatStreamEvent is ChatStreamCitationEvent) {
             citations.add(chatStreamEvent.citation);
+            return state;
+          }
+
+          if (chatStreamEvent is ChatStreamFileOutputEvent) {
+            fileOutputIds.add(chatStreamEvent.fileId);
+            return state;
+          }
+
+          if (chatStreamEvent is ChatStreamCompleteEvent) {
+            completeMessage = chatStreamEvent.message;
             return state;
           }
 
@@ -59,14 +77,28 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
         ),
       );
 
+      final fileImages = <Uint8List>[];
+      for (final fileId in fileOutputIds) {
+        fileImages.add(
+          await _anthropicRepository.downloadFile(fileId: fileId),
+        );
+      }
+
       emit(
         LiveChatState(
           citations: citations,
-          assistantMessage: InputMessage.assistant(buffer.toString()),
+          assistantMessage:
+              completeMessage ?? InputMessage.assistant(buffer.toString()),
+          fileImages: fileImages,
         ),
       );
     } on Exception {
-      emit(state.copyWith(status: LiveChatStatus.failure, liveToolCalls: []));
+      emit(
+        state.copyWith(
+          status: LiveChatStatus.failure,
+          liveToolCalls: [],
+        ),
+      );
     }
   }
 }

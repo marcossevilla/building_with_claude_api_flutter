@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:bloc/bloc.dart';
 import 'package:bloc_concurrency/bloc_concurrency.dart';
@@ -27,12 +29,22 @@ class NormalChatBloc extends Bloc<NormalChatEvent, NormalChatState> {
     try {
       final result = await _anthropicRepository.chat(
         messages: event.messages,
+        extraTools: event.extraTools.isNotEmpty ? event.extraTools : null,
+        maxTokens: event.maxTokens,
       );
+
+      final fileImages = <Uint8List>[];
+      for (final fileId in result.fileOutputIds) {
+        fileImages.add(
+          await _anthropicRepository.downloadFile(fileId: fileId),
+        );
+      }
 
       emit(
         NormalChatState(
           citations: result.citations,
           assistantMessage: result.messages.last,
+          fileImages: fileImages,
         ),
       );
     } on Exception {

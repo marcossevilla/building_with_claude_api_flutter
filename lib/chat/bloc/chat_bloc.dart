@@ -12,15 +12,19 @@ part 'chat_state.dart';
 typedef AssetLoader = Future<ByteData> Function(String key);
 
 class ChatBloc extends Bloc<ChatEvent, ChatState> {
-  ChatBloc({required AssetLoader assetLoader})
-    : _assetLoader = assetLoader,
-      super(const ChatState()) {
+  ChatBloc({
+    required AssetLoader assetLoader,
+    required AnthropicRepository anthropicRepository,
+  }) : _assetLoader = assetLoader,
+       _anthropicRepository = anthropicRepository,
+       super(const ChatState()) {
     on<ChatSubmitted>(_onChatSubmitted);
     on<ChatModeToggled>(_onChatModeToggled);
     on<ChatMessageReceived>(_onChatMessageReceived);
   }
 
   final AssetLoader _assetLoader;
+  final AnthropicRepository _anthropicRepository;
 
   void _onChatModeToggled(
     ChatModeToggled event,
@@ -44,22 +48,24 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
 
     final bytes = switch (event) {
       TextSubmitted() => null,
-      PdfSubmitted(:final pdf) => await _assetLoader(pdf.assetPath),
       ImageSubmitted(:final image) => await _assetLoader(image.assetPath),
+      DocumentSubmitted(:final document) => await _assetLoader(
+        document.assetPath,
+      ),
+    };
+
+    final fileMetadata = switch (event) {
+      DocumentSubmitted(:final document)
+          when document.type == DocumentType.csv =>
+        await _anthropicRepository.uploadFile(
+          bytes: bytes!.buffer.asUint8List(),
+          fileName: document.displayName,
+        ),
+      _ => null,
     };
 
     final userMessage = switch (event) {
       TextSubmitted(:final text) => InputMessage.user(text),
-      PdfSubmitted(:final pdf, :final text) => InputMessage.userBlocks([
-        InputContentBlock.document(
-          DocumentSource.base64Pdf(
-            base64Encode(bytes!.buffer.asUint8List()),
-          ),
-          title: pdf.displayName,
-          citations: const RequestCitationsConfig(),
-        ),
-        if (text.isNotEmpty) InputContentBlock.text(text),
-      ]),
       ImageSubmitted(:final text) => InputMessage.userBlocks([
         InputContentBlock.image(
           ImageSource.base64(
@@ -69,15 +75,44 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
         ),
         if (text.isNotEmpty) InputContentBlock.text(text),
       ]),
+      DocumentSubmitted(:final document, :final text) =>
+        switch (document.type) {
+          DocumentType.pdf => InputMessage.userBlocks([
+            InputContentBlock.document(
+              DocumentSource.base64Pdf(
+                base64Encode(bytes!.buffer.asUint8List()),
+              ),
+              title: document.displayName,
+              citations: const RequestCitationsConfig(),
+            ),
+            if (text.isNotEmpty) InputContentBlock.text(text),
+          ]),
+          DocumentType.csv => InputMessage.userBlocks([
+            if (text.isNotEmpty) InputContentBlock.text(text),
+            InputContentBlock.containerUpload(fileId: fileMetadata!.id),
+          ]),
+        },
+    };
+
+    final extraTools = switch (event) {
+      DocumentSubmitted(:final document)
+          when document.type == DocumentType.csv =>
+        [
+          ToolDefinition.builtIn(
+            BuiltInTool.codeExecution(type: 'code_execution_20260120'),
+          ),
+        ],
+      _ => <ToolDefinition>[],
     };
 
     emit(
       state.copyWith(
         status: ChatStatus.submitting,
         messages: [...state.messages, userMessage],
+        extraTools: extraTools,
       ),
     );
 
-    emit(state.copyWith(status: ChatStatus.idle));
+    emit(state.copyWith(status: ChatStatus.idle, extraTools: const []));
   }
 }

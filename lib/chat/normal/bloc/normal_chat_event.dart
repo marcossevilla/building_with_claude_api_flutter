@@ -5,7 +5,13 @@ sealed class NormalChatEvent {
 }
 
 final class NormalChatSubmitted extends NormalChatEvent {
-  const NormalChatSubmitted({required this.messages});
+  const NormalChatSubmitted({
+    required this.messages,
+    this.extraTools = const [],
+    this.maxTokens,
+  });
 
   final List<InputMessage> messages;
+  final List<ToolDefinition> extraTools;
+  final int? maxTokens;
 }

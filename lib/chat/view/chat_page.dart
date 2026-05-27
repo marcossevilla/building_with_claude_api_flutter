@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/chat/chat.dart';
 import 'package:building_with_claude_api_flutter/chat/live/live.dart';
@@ -16,7 +18,10 @@ class ChatPage extends StatelessWidget {
     return MultiBlocProvider(
       providers: [
         BlocProvider(
-          create: (_) => ChatBloc(assetLoader: rootBundle.load),
+          create: (_) => ChatBloc(
+            assetLoader: rootBundle.load,
+            anthropicRepository: repository,
+          ),
         ),
         BlocProvider(
           create: (_) => LiveChatBloc(anthropicRepository: repository),
@@ -39,8 +44,8 @@ class ChatView extends StatefulWidget {
 
 class _ChatViewState extends State<ChatView> {
   late final TextEditingController textController;
-  DemoPdf? selectedPdf;
   DemoImage? selectedImage;
+  DemoDocument? selectedDocument;
 
   @override
   void initState() {
@@ -56,7 +61,7 @@ class _ChatViewState extends State<ChatView> {
 
   void onImageSelected(DemoImage image) {
     setState(() {
-      selectedPdf = null;
+      selectedDocument = null;
       selectedImage = image;
     });
     textController.text = image.suggestedPrompt;
@@ -66,34 +71,34 @@ class _ChatViewState extends State<ChatView> {
     setState(() => selectedImage = null);
   }
 
-  void onPdfSelected(DemoPdf pdf) {
+  void onDocumentSelected(DemoDocument document) {
     setState(() {
-      selectedPdf = pdf;
+      selectedDocument = document;
       selectedImage = null;
     });
-    textController.text = pdf.suggestedPrompt;
+    textController.text = document.suggestedPrompt;
   }
 
-  void clearPdf() {
-    setState(() => selectedPdf = null);
+  void clearDocument() {
+    setState(() => selectedDocument = null);
   }
 
   void onSubmit() {
     final text = textController.text.trim();
 
-    context.read<ChatBloc>().add(
-      switch ((selectedImage, selectedPdf)) {
-        (final image?, _) => ImageSubmitted(image: image, text: text),
-        (_, final pdf?) => PdfSubmitted(pdf: pdf, text: text),
-        _ => TextSubmitted(text: text),
-      },
-    );
+    final event = switch ((selectedImage, selectedDocument)) {
+      (final image?, _) => ImageSubmitted(image: image, text: text),
+      (_, final doc?) => DocumentSubmitted(document: doc, text: text),
+      _ => TextSubmitted(text: text),
+    };
+
+    context.read<ChatBloc>().add(event);
 
     textController.clear();
 
     setState(() {
       selectedImage = null;
-      selectedPdf = null;
+      selectedDocument = null;
     });
   }
 
@@ -116,15 +121,26 @@ class _ChatViewState extends State<ChatView> {
         BlocListener<ChatBloc, ChatState>(
           listenWhen: (_, curr) => curr.status == ChatStatus.submitting,
           listener: (context, state) {
+            // Code execution responses can be large; bump the token budget.
+            final maxTokens = state.extraTools.isNotEmpty ? 16000 : null;
+
             if (state.useLive) {
-              context.read<LiveChatBloc>().add(
-                LiveChatSubmitted(messages: state.messages),
-              );
-            } else {
-              context.read<NormalChatBloc>().add(
-                NormalChatSubmitted(messages: state.messages),
+              return context.read<LiveChatBloc>().add(
+                LiveChatSubmitted(
+                  messages: state.messages,
+                  extraTools: state.extraTools,
+                  maxTokens: maxTokens,
+                ),
               );
             }
+
+            return context.read<NormalChatBloc>().add(
+              NormalChatSubmitted(
+                messages: state.messages,
+                extraTools: state.extraTools,
+                maxTokens: maxTokens,
+              ),
+            );
           },
         ),
         BlocListener<LiveChatBloc, LiveChatState>(
@@ -133,9 +149,22 @@ class _ChatViewState extends State<ChatView> {
               curr.status == LiveChatStatus.idle &&
               curr.assistantMessage != null,
           listener: (context, state) {
-            context.read<ChatBloc>().add(
-              ChatMessageReceived(message: state.assistantMessage!),
-            );
+            final chatBloc = context.read<ChatBloc>()
+              ..add(ChatMessageReceived(message: state.assistantMessage!));
+            for (final bytes in state.fileImages) {
+              chatBloc.add(
+                ChatMessageReceived(
+                  message: InputMessage.assistantBlocks([
+                    InputContentBlock.image(
+                      ImageSource.base64(
+                        data: base64Encode(bytes),
+                        mediaType: ImageMediaType.png,
+                      ),
+                    ),
+                  ]),
+                ),
+              );
+            }
           },
         ),
         BlocListener<NormalChatBloc, NormalChatState>(
@@ -144,9 +173,22 @@ class _ChatViewState extends State<ChatView> {
               curr.status == NormalChatStatus.idle &&
               curr.assistantMessage != null,
           listener: (context, state) {
-            context.read<ChatBloc>().add(
-              ChatMessageReceived(message: state.assistantMessage!),
-            );
+            final chatBloc = context.read<ChatBloc>()
+              ..add(ChatMessageReceived(message: state.assistantMessage!));
+            for (final bytes in state.fileImages) {
+              chatBloc.add(
+                ChatMessageReceived(
+                  message: InputMessage.assistantBlocks([
+                    InputContentBlock.image(
+                      ImageSource.base64(
+                        data: base64Encode(bytes),
+                        mediaType: ImageMediaType.png,
+                      ),
+                    ),
+                  ]),
+                ),
+              );
+            }
           },
         ),
       ],
@@ -184,9 +226,9 @@ class _ChatViewState extends State<ChatView> {
               selectedImage: selectedImage,
               onImageCleared: clearImage,
               onImageSelected: onImageSelected,
-              selectedPdf: selectedPdf,
-              onPdfCleared: clearPdf,
-              onPdfSelected: onPdfSelected,
+              selectedDocument: selectedDocument,
+              onDocumentCleared: clearDocument,
+              onDocumentSelected: onDocumentSelected,
             ),
           ],
         ),
