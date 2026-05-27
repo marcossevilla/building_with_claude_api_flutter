@@ -222,39 +222,51 @@ class TypingIndicator extends StatefulWidget {
 }
 
 class _TypingIndicatorState extends State<TypingIndicator>
-    with TickerProviderStateMixin {
-  final List<Animation<double>> animations = [];
-  final List<AnimationController> controllers = [];
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final List<Animation<double>> _animations;
+
+  // One full cycle: 3 dots × 150 ms stagger + 400 ms for last dot = 700 ms.
+  static const _cycleDuration = 700;
 
   @override
   void initState() {
     super.initState();
-    for (var i = 0; i < 3; i++) {
-      final controller = AnimationController(
-        vsync: this,
-        duration: const Duration(milliseconds: 400),
-      );
-      final animation = Tween<double>(begin: 0, end: -5).animate(
-        CurvedAnimation(parent: controller, curve: Curves.easeInOut),
-      );
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: _cycleDuration),
+    );
+    unawaited(_controller.repeat());
 
-      animations.add(animation);
-      controllers.add(controller);
-
-      unawaited(
-        Future.delayed(Duration(milliseconds: i * 150), () {
-          if (mounted) unawaited(controller.repeat(reverse: true));
-        }),
-      );
-    }
+    _animations = List.generate(3, (i) {
+      final delayMs = i * 150.0;
+      final holdAfterMs = _cycleDuration - delayMs - 400;
+      return TweenSequence<double>([
+        if (delayMs > 0)
+          TweenSequenceItem(tween: ConstantTween(0), weight: delayMs),
+        TweenSequenceItem(
+          tween: Tween<double>(
+            begin: 0,
+            end: -5,
+          ).chain(CurveTween(curve: Curves.easeIn)),
+          weight: 200,
+        ),
+        TweenSequenceItem(
+          tween: Tween<double>(
+            begin: -5,
+            end: 0,
+          ).chain(CurveTween(curve: Curves.easeOut)),
+          weight: 200,
+        ),
+        if (holdAfterMs > 0)
+          TweenSequenceItem(tween: ConstantTween(0), weight: holdAfterMs),
+      ]).animate(_controller);
+    });
   }
 
   @override
   void dispose() {
-    for (final c in controllers) {
-      c.dispose();
-    }
-
+    _controller.dispose();
     super.dispose();
   }
 
@@ -265,9 +277,9 @@ class _TypingIndicatorState extends State<TypingIndicator>
       children: List.generate(
         3,
         (i) => AnimatedBuilder(
-          animation: animations[i],
+          animation: _animations[i],
           builder: (context, _) => Transform.translate(
-            offset: Offset(0, animations[i].value),
+            offset: Offset(0, _animations[i].value),
             child: Container(
               width: 6,
               height: 6,

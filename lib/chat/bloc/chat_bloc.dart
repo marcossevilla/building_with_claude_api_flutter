@@ -52,7 +52,6 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       state.copyWith(
         status: ChatStatus.submitting,
         messages: [...state.messages, InputMessage.user(event.text)],
-        extraTools: const [],
       ),
     );
     emit(state.copyWith(status: ChatStatus.idle));
@@ -79,7 +78,6 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       state.copyWith(
         status: ChatStatus.submitting,
         messages: [...state.messages, userMessage],
-        extraTools: const [],
       ),
     );
 
@@ -94,7 +92,6 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     final bytes = byteData.buffer.asUint8List();
 
     final InputMessage userMessage;
-    var extraTools = <ToolDefinition>[];
 
     switch (event.document.type) {
       case DocumentType.pdf:
@@ -115,21 +112,15 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
           if (event.text.isNotEmpty) InputContentBlock.text(event.text),
           InputContentBlock.containerUpload(fileId: fileMetadata.id),
         ]);
-        extraTools = [
-          ToolDefinition.builtIn(
-            BuiltInTool.codeExecution(type: 'code_execution_20260120'),
-          ),
-        ];
     }
 
     emit(
       state.copyWith(
         status: ChatStatus.submitting,
         messages: [...state.messages, userMessage],
-        extraTools: extraTools,
       ),
     );
 
-    emit(state.copyWith(status: ChatStatus.idle, extraTools: const []));
+    emit(state.copyWith(status: ChatStatus.idle));
   }
 }

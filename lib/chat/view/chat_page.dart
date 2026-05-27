@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/chat/chat.dart';
@@ -47,6 +46,7 @@ class ChatView extends StatefulWidget {
 
 class _ChatViewState extends State<ChatView> {
   late final TextEditingController textController;
+
   DemoImage? selectedImage;
   DemoDocument? selectedDocument;
 
@@ -105,27 +105,19 @@ class _ChatViewState extends State<ChatView> {
     });
   }
 
-  void _addResponseToChatBloc(
-    BuildContext context,
-    InputMessage assistantMessage,
-    List<Uint8List> fileImages,
-  ) {
-    final chatBloc = context.read<ChatBloc>()
-      ..add(ChatMessageReceived(message: assistantMessage));
-    for (final bytes in fileImages) {
-      chatBloc.add(
-        ChatMessageReceived(
-          message: InputMessage.assistantBlocks([
-            InputContentBlock.image(
-              ImageSource.base64(
-                data: base64Encode(bytes),
-                mediaType: ImageMediaType.png,
-              ),
-            ),
-          ]),
+  List<ToolDefinition> extraToolsFromMessages(List<InputMessage> messages) {
+    if (messages.isEmpty) return const [];
+    final last = messages.last;
+    if (last.content is! BlocksMessageContent) return const [];
+    final blocks = (last.content as BlocksMessageContent).blocks;
+    if (blocks.any((b) => b is ContainerUploadInputBlock)) {
+      return [
+        ToolDefinition.builtIn(
+          BuiltInTool.codeExecution(type: 'code_execution_20260120'),
         ),
-      );
+      ];
     }
+    return const [];
   }
 
   @override
@@ -147,15 +139,16 @@ class _ChatViewState extends State<ChatView> {
         BlocListener<ChatBloc, ChatState>(
           listenWhen: (_, curr) => curr.status == ChatStatus.submitting,
           listener: (context, state) {
+            final extraTools = extraToolsFromMessages(state.messages);
             // Code execution responses can be large; bump the token budget.
-            final maxTokens = state.extraTools.isNotEmpty ? 16000 : null;
+            final maxTokens = extraTools.isNotEmpty ? 16000 : null;
 
             if (state.useLive) {
               return context.read<LiveChatBloc>().add(
                 LiveChatSubmitted(
                   messages: state.messages,
-                  extraTools: state.extraTools,
                   maxTokens: maxTokens,
+                  extraTools: extraTools,
                 ),
               );
             }
@@ -163,8 +156,8 @@ class _ChatViewState extends State<ChatView> {
             return context.read<NormalChatBloc>().add(
               NormalChatSubmitted(
                 messages: state.messages,
-                extraTools: state.extraTools,
                 maxTokens: maxTokens,
+                extraTools: extraTools,
               ),
             );
           },
@@ -174,22 +167,48 @@ class _ChatViewState extends State<ChatView> {
               prev.status == LiveChatStatus.loading &&
               curr.status == LiveChatStatus.idle &&
               curr.assistantMessage != null,
-          listener: (context, state) => _addResponseToChatBloc(
-            context,
-            state.assistantMessage!,
-            state.fileImages,
-          ),
+          listener: (context, state) {
+            final chatBloc = context.read<ChatBloc>()
+              ..add(ChatMessageReceived(message: state.assistantMessage!));
+            for (final bytes in state.fileImages) {
+              chatBloc.add(
+                ChatMessageReceived(
+                  message: InputMessage.assistantBlocks([
+                    InputContentBlock.image(
+                      ImageSource.base64(
+                        data: base64Encode(bytes),
+                        mediaType: ImageMediaType.png,
+                      ),
+                    ),
+                  ]),
+                ),
+              );
+            }
+          },
         ),
         BlocListener<NormalChatBloc, NormalChatState>(
           listenWhen: (prev, curr) =>
               prev.status == NormalChatStatus.loading &&
               curr.status == NormalChatStatus.idle &&
               curr.assistantMessage != null,
-          listener: (context, state) => _addResponseToChatBloc(
-            context,
-            state.assistantMessage!,
-            state.fileImages,
-          ),
+          listener: (context, state) {
+            final chatBloc = context.read<ChatBloc>()
+              ..add(ChatMessageReceived(message: state.assistantMessage!));
+            for (final bytes in state.fileImages) {
+              chatBloc.add(
+                ChatMessageReceived(
+                  message: InputMessage.assistantBlocks([
+                    InputContentBlock.image(
+                      ImageSource.base64(
+                        data: base64Encode(bytes),
+                        mediaType: ImageMediaType.png,
+                      ),
+                    ),
+                  ]),
+                ),
+              );
+            }
+          },
         ),
       ],
       child: Scaffold(
@@ -220,9 +239,9 @@ class _ChatViewState extends State<ChatView> {
               ),
             ),
             ChatInput(
+              onSubmit: onSubmit,
               isLoading: isLoading,
               controller: textController,
-              onSubmit: onSubmit,
               selectedImage: selectedImage,
               onImageCleared: clearImage,
               onImageSelected: onImageSelected,

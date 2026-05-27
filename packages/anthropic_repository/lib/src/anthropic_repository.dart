@@ -73,7 +73,6 @@ class AnthropicRepository {
   List<ToolDefinition> get tools => [
     ToolDefinition.custom(setReminderTool),
     ToolDefinition.custom(saveArticleTool),
-    ToolDefinition.custom(shortArticleTool),
     ToolDefinition.custom(getCurrentDatetimeTool),
     ToolDefinition.custom(
       addDurationToDatetimeTool.copyWith(
@@ -84,12 +83,12 @@ class AnthropicRepository {
 
   /// Uploads a file to the Files API from raw bytes.
   Future<FileMetadata> uploadFile({
-    required List<int> bytes,
+    required Uint8List bytes,
     required String fileName,
     String? mimeType,
   }) {
     return _client.files.uploadBytes(
-      bytes: bytes is Uint8List ? bytes : Uint8List.fromList(bytes),
+      bytes: bytes,
       fileName: fileName,
       mimeType: mimeType,
     );
@@ -383,9 +382,6 @@ class AnthropicRepository {
           SetReminderInput.fromJson(rawInput),
         ),
         ToolCall.saveArticle => saveArticle(
-          SaveArticleInput.fromJson(rawInput),
-        ),
-        ToolCall.shortArticle => shortArticle(
           SaveArticleInput.fromJson(rawInput),
         ),
       };

@@ -11,6 +11,10 @@ import 'package:mocktail/mocktail.dart';
 class _MockAnthropicRepository extends Mock implements AnthropicRepository {}
 
 void main() {
+  setUpAll(() {
+    registerFallbackValue(Uint8List(0));
+  });
+
   group(ChatBloc, () {
     late AnthropicRepository anthropicRepository;
 
@@ -293,15 +297,8 @@ void main() {
                       InputContentBlock.containerUpload(fileId: 'fake-file-id'),
                     ]),
                   ],
-                )
-                .having(
-                  (s) => s.extraTools,
-                  'extraTools',
-                  isNotEmpty,
                 ),
-            isA<ChatState>()
-                .having((s) => s.status, 'status', ChatStatus.idle)
-                .having((s) => s.extraTools, 'extraTools', isEmpty),
+            isA<ChatState>().having((s) => s.status, 'status', ChatStatus.idle),
           ],
         );
 
@@ -352,6 +349,45 @@ void main() {
             (s) => s.messages,
             'messages',
             [InputMessage.user('Hello'), assistantMessage],
+          ),
+        ],
+      );
+
+      blocTest<ChatBloc, ChatState>(
+        'appends to initially empty messages list',
+        build: buildBloc,
+        act: (bloc) => bloc.add(
+          ChatMessageReceived(message: assistantMessage),
+        ),
+        expect: () => [
+          isA<ChatState>().having(
+            (s) => s.messages,
+            'messages',
+            [assistantMessage],
+          ),
+        ],
+      );
+
+      blocTest<ChatBloc, ChatState>(
+        'appends multiple messages in sequence',
+        build: buildBloc,
+        act: (bloc) => bloc
+          ..add(ChatMessageReceived(message: assistantMessage))
+          ..add(
+            ChatMessageReceived(
+              message: InputMessage.assistant('Second reply'),
+            ),
+          ),
+        expect: () => [
+          isA<ChatState>().having(
+            (s) => s.messages,
+            'messages',
+            [assistantMessage],
+          ),
+          isA<ChatState>().having(
+            (s) => s.messages,
+            'messages',
+            [assistantMessage, InputMessage.assistant('Second reply')],
           ),
         ],
       );

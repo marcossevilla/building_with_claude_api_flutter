@@ -4,7 +4,6 @@ export 'add_duration_to_datetime.dart';
 export 'get_current_datetime.dart';
 export 'save_article.dart';
 export 'set_reminder.dart';
-export 'short_article.dart';
 
 /// {@template tool_call}
 /// An enumeration of the available tools that the assistant can invoke.
@@ -23,10 +22,7 @@ enum ToolCall {
   setReminder('set_reminder'),
 
   /// Saves a scholarly journal article.
-  saveArticle('save_article'),
-
-  /// Saves a short scholarly journal article.
-  shortArticle('short_article')
+  saveArticle('save_article')
   ;
 
   /// {@macro tool_call}
@@ -47,11 +43,11 @@ enum ToolCall {
 
 /// A user-friendly display name for each [ToolCall].
 extension ToolCallX on ToolCall {
+  /// A human-readable label for this tool call, suitable for display in UI.
   String get friendlyName => switch (this) {
     ToolCall.getCurrentDatetime => 'Getting current date & time',
     ToolCall.addDurationToDatetime => 'Calculating date & time',
     ToolCall.setReminder => 'Setting a reminder',
     ToolCall.saveArticle => 'Saving article',
-    ToolCall.shortArticle => 'Saving short article',
   };
 }

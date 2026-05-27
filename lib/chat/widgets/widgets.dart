@@ -1,3 +1,4 @@
+export 'chat_extensions.dart';
 export 'chat_input.dart';
 export 'chat_mode_toggle.dart';
 export 'citations_bubble.dart';

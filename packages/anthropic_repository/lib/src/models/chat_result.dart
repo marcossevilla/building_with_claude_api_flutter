@@ -1,4 +1,4 @@
-import 'package:anthropic_repository/anthropic_repository.dart';
+import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
 
 /// {@template chat_result}
 /// The result of a chat call.

@@ -1,4 +1,6 @@
 import 'package:anthropic_repository/anthropic_repository.dart';
+import 'package:anthropic_repository/src/tools/add_duration_to_datetime.dart';
+import 'package:anthropic_repository/src/tools/get_current_datetime.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:test/test.dart';
 
@@ -248,7 +250,7 @@ void main() {
         },
       );
 
-      test('skips $PingEvent and $MessageStopEvent', () async {
+      test('skips $PingEvent', () async {
         when(() => messagesResource.createStream(any())).thenAnswer(
           (_) => fakeStream([
             const PingEvent(),
@@ -305,6 +307,83 @@ void main() {
             ]),
           );
         },
+      );
+    });
+  });
+
+  group('getCurrentDatetime', () {
+    test('returns string matching default format yyyy-MM-dd HH:mm:ss', () {
+      final result = getCurrentDatetime();
+      expect(
+        RegExp(r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$').hasMatch(result),
+        isTrue,
+      );
+    });
+
+    test('formats using a custom dateFormat pattern', () {
+      final result = getCurrentDatetime(
+        const GetCurrentDatetimeInput(dateFormat: 'yyyy/MM/dd'),
+      );
+      expect(
+        RegExp(r'^\d{4}/\d{2}/\d{2}$').hasMatch(result),
+        isTrue,
+      );
+    });
+  });
+
+  group('addDurationToDatetime', () {
+    test('adds days to a known datetime', () {
+      final result = addDurationToDatetime(
+        const AddDurationToDatetimeInput(
+          datetime: '2024-01-10T00:00:00',
+          days: 5,
+        ),
+      );
+      expect(result, equals('2024-01-15 00:00:00'));
+    });
+
+    test('subtracts hours when hours is negative', () {
+      final result = addDurationToDatetime(
+        const AddDurationToDatetimeInput(
+          datetime: '2024-06-01T12:00:00',
+          hours: -3,
+        ),
+      );
+      expect(result, equals('2024-06-01 09:00:00'));
+    });
+
+    test('adds days, hours, minutes, and seconds together', () {
+      final result = addDurationToDatetime(
+        const AddDurationToDatetimeInput(
+          datetime: '2024-03-01T00:00:00',
+          days: 1,
+          hours: 2,
+          minutes: 3,
+          seconds: 4,
+        ),
+      );
+      expect(result, equals('2024-03-02 02:03:04'));
+    });
+
+    test('defaults to current datetime when datetime is null', () {
+      final before = DateTime.now();
+      final result = addDurationToDatetime(
+        const AddDurationToDatetimeInput(days: 1),
+      );
+      final after = DateTime.now();
+
+      final parsed = DateTime.parse(result.replaceFirst(' ', 'T'));
+      expect(
+        parsed.isAfter(
+          before.add(const Duration(days: 1) - const Duration(seconds: 1)),
+        ),
+        isTrue,
+      );
+      expect(
+        parsed.isBefore(
+          after.add(const Duration(days: 1) + const Duration(seconds: 1)),
+        ),
+        isTrue,
       );
     });
   });
