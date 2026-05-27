@@ -9,14 +9,9 @@ class ToolCallBubble extends StatelessWidget {
   final InputMessage message;
 
   @visibleForTesting
-  String friendlyName(String rawName) {
-    return switch (ToolCall.tryFromName(rawName)) {
-      ToolCall.getCurrentDatetime => 'Getting current date & time',
-      ToolCall.addDurationToDatetime => 'Calculating date & time',
-      ToolCall.setReminder => 'Setting a reminder',
-      _ => toBeginningOfSentenceCase(rawName.replaceAll('_', ' ')),
-    };
-  }
+  String friendlyName(String rawName) =>
+      ToolCall.tryFromName(rawName)?.friendlyName ??
+      toBeginningOfSentenceCase(rawName.replaceAll('_', ' '));
 
   @override
   Widget build(BuildContext context) {

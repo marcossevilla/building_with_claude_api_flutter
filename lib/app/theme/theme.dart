@@ -13,6 +13,7 @@ extension ThemeX on BuildContext {
 
 extension MarkdownThemeDataX on ThemeData {
   MarkdownStyleSheet get markdownStyleSheet {
-    return extension<MarkdownTheme>()!.styleSheet;
+    return extension<MarkdownTheme>()?.styleSheet ??
+        MarkdownStyleSheet.fromTheme(this);
   }
 }

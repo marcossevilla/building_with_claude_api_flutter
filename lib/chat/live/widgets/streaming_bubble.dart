@@ -86,12 +86,11 @@ class ToolChips extends StatelessWidget {
   final bool done;
   final List<String> toolCalls;
 
-  String friendlyToolName(String name) => switch (ToolCall.tryFromName(name)) {
-    ToolCall.getCurrentDatetime => 'Getting current date & time',
-    ToolCall.addDurationToDatetime => 'Calculating date & time',
-    ToolCall.setReminder => 'Setting a reminder',
-    _ => name.replaceAll('_', ' '),
-  };
+  @visibleForTesting
+  String friendlyName(String name) {
+    final toolCall = ToolCall.tryFromName(name);
+    return toolCall?.friendlyName ?? name.replaceAll('_', ' ');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +128,7 @@ class ToolChips extends StatelessWidget {
                   ),
                 const SizedBox(width: 5),
                 Text(
-                  friendlyToolName(name),
+                  friendlyName(name),
                   style: TextStyle(
                     color: colorScheme.onPrimaryContainer,
                     fontSize: 12,

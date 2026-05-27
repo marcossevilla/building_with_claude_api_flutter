@@ -5,7 +5,6 @@ import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/app/app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-import 'package:intl/intl.dart';
 
 class MessageBubble extends StatelessWidget {
   const MessageBubble({required this.message, super.key});
@@ -30,15 +29,6 @@ class MessageBubble extends StatelessWidget {
 
   String formatText(String raw) {
     return raw.replaceAll(RegExp(r'\n{3,}'), '\n\n').trim();
-  }
-
-  String friendlyToolName(ToolCall toolCall) {
-    return switch (toolCall) {
-      ToolCall.setReminder => 'Setting a reminder',
-      ToolCall.getCurrentDatetime => 'Getting current date & time',
-      ToolCall.addDurationToDatetime => 'Calculating date & time',
-      _ => toBeginningOfSentenceCase(toolCall.name.replaceAll('_', ' ')),
-    };
   }
 
   bool get isStandaloneImage {

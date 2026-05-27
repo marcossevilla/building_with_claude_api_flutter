@@ -44,3 +44,14 @@ enum ToolCall {
   /// The name used to identify this tool.
   final String toolName;
 }
+
+/// A user-friendly display name for each [ToolCall].
+extension ToolCallX on ToolCall {
+  String get friendlyName => switch (this) {
+    ToolCall.getCurrentDatetime => 'Getting current date & time',
+    ToolCall.addDurationToDatetime => 'Calculating date & time',
+    ToolCall.setReminder => 'Setting a reminder',
+    ToolCall.saveArticle => 'Saving article',
+    ToolCall.shortArticle => 'Saving short article',
+  };
+}

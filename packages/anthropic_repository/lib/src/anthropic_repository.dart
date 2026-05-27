@@ -82,42 +82,6 @@ class AnthropicRepository {
     ),
   ];
 
-  /// Adds a user message to the conversation.
-  Future<void> addUserMessage({
-    required String text,
-    required List<String> messages,
-    double temperature = 0.0,
-  }) async {
-    await _client.messages.create(
-      MessageCreateRequest(
-        model: model.name,
-        tools: tools,
-        system: system,
-        messages: messages.map(InputMessage.user).toList(),
-        maxTokens: maxTokens,
-        temperature: temperature,
-      ),
-    );
-  }
-
-  /// Adds an assistant message to the conversation.
-  Future<void> addAssistantMessage({
-    required String text,
-    required List<String> messages,
-    double temperature = 0.0,
-  }) async {
-    await _client.messages.create(
-      MessageCreateRequest(
-        model: model.name,
-        tools: tools,
-        system: system,
-        messages: messages.map(InputMessage.assistant).toList(),
-        maxTokens: maxTokens,
-        temperature: temperature,
-      ),
-    );
-  }
-
   /// Uploads a file to the Files API from raw bytes.
   Future<FileMetadata> uploadFile({
     required List<int> bytes,
@@ -304,10 +268,6 @@ class AnthropicRepository {
             yield ChatStreamEvent.text(delta.text);
           }
 
-          if (delta is InputJsonDelta && delta.partialJson.isNotEmpty) {
-            yield ChatStreamEvent.inputJson(delta.partialJson);
-          }
-
           if (delta is CitationsDelta) {
             yield ChatStreamEvent.citation(delta.citation);
           }
@@ -320,10 +280,6 @@ class AnthropicRepository {
           } else if (block is ServerToolUseBlock) {
             yield ChatStreamEvent.toolCallStart(block.name);
           }
-        }
-
-        if (event is ContentBlockStopEvent) {
-          yield const ChatStreamEvent.blockStop();
         }
       }
 

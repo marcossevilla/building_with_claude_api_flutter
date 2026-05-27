@@ -2,15 +2,13 @@ import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart';
 
 /// {@template chat_stream_event}
 /// A sealed class representing the distinct events that can be emitted during
-/// a streaming chat response, mirroring the chunk types from the Anthropic
-/// streaming API:
+/// a streaming chat response:
 ///
 /// - `text` → a text delta fragment
 /// - `toolCallStart` → the model is beginning a tool call (carries the name)
-/// - `inputJson` → a partial JSON fragment for the current tool's input
-/// - `blockStop` → a content block has finished streaming
 /// - `citation` → a citation attached to the preceding text fragment
 /// - `complete` → the full assistant message once the stream is done
+/// - `fileOutput` → a file produced by code execution
 /// {@endtemplate}
 sealed class ChatStreamEvent {
   /// {@macro chat_stream_event}
@@ -22,13 +20,6 @@ sealed class ChatStreamEvent {
   /// The model has started a tool call with the given [name].
   const factory ChatStreamEvent.toolCallStart(String name) =
       ChatStreamToolCallStartEvent;
-
-  /// A partial JSON fragment belonging to the current tool's input.
-  const factory ChatStreamEvent.inputJson(String partialJson) =
-      ChatStreamInputJsonEvent;
-
-  /// The current content block has finished streaming.
-  const factory ChatStreamEvent.blockStop() = ChatStreamBlockStopEvent;
 
   /// A citation emitted when the model cites a source document.
   const factory ChatStreamEvent.citation(Citation citation) =
@@ -59,21 +50,6 @@ final class ChatStreamToolCallStartEvent extends ChatStreamEvent {
 
   /// The name of the tool being called.
   final String name;
-}
-
-/// A [ChatStreamEvent] carrying a partial JSON fragment for a tool's input.
-final class ChatStreamInputJsonEvent extends ChatStreamEvent {
-  /// Creates a [ChatStreamInputJsonEvent] with the given [partialJson].
-  const ChatStreamInputJsonEvent(this.partialJson);
-
-  /// The partial JSON string for the tool input being streamed.
-  final String partialJson;
-}
-
-/// A [ChatStreamEvent] signalling that a content block has finished streaming.
-final class ChatStreamBlockStopEvent extends ChatStreamEvent {
-  /// Creates a [ChatStreamBlockStopEvent].
-  const ChatStreamBlockStopEvent();
 }
 
 /// A [ChatStreamEvent] carrying a citation from the model's response.

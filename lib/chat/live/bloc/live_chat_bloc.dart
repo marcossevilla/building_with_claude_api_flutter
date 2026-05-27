@@ -80,6 +80,8 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
         },
       );
 
+      if (state.status == LiveChatStatus.failure) return;
+
       final fileImages = await Future.wait(
         fileOutputIds.map(_anthropicRepository.downloadFile),
       );

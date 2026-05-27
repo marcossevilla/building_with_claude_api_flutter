@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/chat/chat.dart';
@@ -9,7 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class ChatPage extends StatelessWidget {
-  const ChatPage({super.key});
+  const ChatPage({this.assetLoader, super.key});
+
+  final AssetLoader? assetLoader;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +22,7 @@ class ChatPage extends StatelessWidget {
       providers: [
         BlocProvider(
           create: (_) => ChatBloc(
-            assetLoader: rootBundle.load,
+            assetLoader: assetLoader ?? rootBundle.load,
             anthropicRepository: repository,
           ),
         ),
@@ -102,6 +105,29 @@ class _ChatViewState extends State<ChatView> {
     });
   }
 
+  void _addResponseToChatBloc(
+    BuildContext context,
+    InputMessage assistantMessage,
+    List<Uint8List> fileImages,
+  ) {
+    final chatBloc = context.read<ChatBloc>()
+      ..add(ChatMessageReceived(message: assistantMessage));
+    for (final bytes in fileImages) {
+      chatBloc.add(
+        ChatMessageReceived(
+          message: InputMessage.assistantBlocks([
+            InputContentBlock.image(
+              ImageSource.base64(
+                data: base64Encode(bytes),
+                mediaType: ImageMediaType.png,
+              ),
+            ),
+          ]),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final useLive = context.select<ChatBloc, bool>(
@@ -148,48 +174,22 @@ class _ChatViewState extends State<ChatView> {
               prev.status == LiveChatStatus.loading &&
               curr.status == LiveChatStatus.idle &&
               curr.assistantMessage != null,
-          listener: (context, state) {
-            final chatBloc = context.read<ChatBloc>()
-              ..add(ChatMessageReceived(message: state.assistantMessage!));
-            for (final bytes in state.fileImages) {
-              chatBloc.add(
-                ChatMessageReceived(
-                  message: InputMessage.assistantBlocks([
-                    InputContentBlock.image(
-                      ImageSource.base64(
-                        data: base64Encode(bytes),
-                        mediaType: ImageMediaType.png,
-                      ),
-                    ),
-                  ]),
-                ),
-              );
-            }
-          },
+          listener: (context, state) => _addResponseToChatBloc(
+            context,
+            state.assistantMessage!,
+            state.fileImages,
+          ),
         ),
         BlocListener<NormalChatBloc, NormalChatState>(
           listenWhen: (prev, curr) =>
               prev.status == NormalChatStatus.loading &&
               curr.status == NormalChatStatus.idle &&
               curr.assistantMessage != null,
-          listener: (context, state) {
-            final chatBloc = context.read<ChatBloc>()
-              ..add(ChatMessageReceived(message: state.assistantMessage!));
-            for (final bytes in state.fileImages) {
-              chatBloc.add(
-                ChatMessageReceived(
-                  message: InputMessage.assistantBlocks([
-                    InputContentBlock.image(
-                      ImageSource.base64(
-                        data: base64Encode(bytes),
-                        mediaType: ImageMediaType.png,
-                      ),
-                    ),
-                  ]),
-                ),
-              );
-            }
-          },
+          listener: (context, state) => _addResponseToChatBloc(
+            context,
+            state.assistantMessage!,
+            state.fileImages,
+          ),
         ),
       ],
       child: Scaffold(
