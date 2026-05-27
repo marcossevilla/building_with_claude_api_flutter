@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/app/app.dart';
+import 'package:building_with_claude_api_flutter/chat/widgets/fullscreen_image_viewer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
@@ -137,26 +138,6 @@ class GeneratedImageView extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class FullscreenImageViewer extends StatelessWidget {
-  const FullscreenImageViewer({required this.imageProvider, super.key});
-
-  final ImageProvider imageProvider;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(),
-      body: Center(
-        child: InteractiveViewer(
-          minScale: 0.5,
-          maxScale: 4,
-          child: Image(image: imageProvider, fit: BoxFit.contain),
         ),
       ),
     );
