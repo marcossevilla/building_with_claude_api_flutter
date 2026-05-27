@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 
 abstract final class AppTheme {
   static ThemeData get light {
-    final colorScheme = ColorScheme.fromSeed(seedColor: Colors.deepPurple);
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: Colors.deepPurple,
+    );
+
     final theme = ThemeData(
       colorScheme: colorScheme,
       appBarTheme: AppBarTheme(
@@ -11,6 +14,7 @@ abstract final class AppTheme {
       ),
       useMaterial3: true,
     );
+
     return theme.copyWith(
       extensions: [MarkdownTheme.fromTheme(theme)],
     );

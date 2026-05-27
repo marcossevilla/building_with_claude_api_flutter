@@ -180,7 +180,7 @@ void main() {
           'loads and encodes pdf, emits [submitting, idle]',
           build: () => buildBloc(fakeBytes: fakeBytes),
           act: (bloc) => bloc.add(
-            const DocumentSubmitted(document: DemoDocument.earth),
+            const DocumentAttached(document: DemoDocument.earth),
           ),
           expect: () => [
             isA<ChatState>()
@@ -198,7 +198,7 @@ void main() {
           'includes text block alongside pdf when text is non-empty',
           build: () => buildBloc(fakeBytes: fakeBytes),
           act: (bloc) => bloc.add(
-            const DocumentSubmitted(
+            const DocumentAttached(
               document: DemoDocument.earth,
               text: 'Summarize this',
             ),
@@ -232,7 +232,7 @@ void main() {
           'omits text block when text is empty alongside pdf',
           build: () => buildBloc(fakeBytes: fakeBytes),
           act: (bloc) => bloc.add(
-            const DocumentSubmitted(document: DemoDocument.earth),
+            const DocumentAttached(document: DemoDocument.earth),
           ),
           expect: () => [
             isA<ChatState>()
@@ -284,7 +284,7 @@ void main() {
           'emits [submitting, idle]',
           build: () => buildBloc(fakeBytes: fakeBytes),
           act: (bloc) => bloc.add(
-            const DocumentSubmitted(document: DemoDocument.streaming),
+            const DocumentUploaded(document: DemoDocument.streaming),
           ),
           expect: () => [
             isA<ChatState>()
@@ -306,7 +306,7 @@ void main() {
           'includes text block before containerUpload when text is non-empty',
           build: () => buildBloc(fakeBytes: fakeBytes),
           act: (bloc) => bloc.add(
-            const DocumentSubmitted(
+            const DocumentUploaded(
               document: DemoDocument.streaming,
               text: 'Analyse churn',
             ),

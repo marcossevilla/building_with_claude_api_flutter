@@ -72,12 +72,10 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
             liveText: buffer.toString(),
           );
         },
-        onError: (_, _) {
-          return state.copyWith(
-            status: LiveChatStatus.failure,
-            liveToolCalls: [],
-          );
-        },
+        onError: (_, _) => state.copyWith(
+          status: LiveChatStatus.failure,
+          liveToolCalls: [],
+        ),
       );
 
       if (state.status == LiveChatStatus.failure) return;

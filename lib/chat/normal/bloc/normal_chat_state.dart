@@ -6,26 +6,26 @@ class NormalChatState {
   const NormalChatState({
     this.status = NormalChatStatus.idle,
     this.citations = const [],
-    this.assistantMessage,
     this.fileImages = const [],
+    this.assistantMessage,
   });
 
   final NormalChatStatus status;
   final List<Citation> citations;
-  final InputMessage? assistantMessage;
   final List<Uint8List> fileImages;
+  final InputMessage? assistantMessage;
 
   NormalChatState copyWith({
     NormalChatStatus? status,
     List<Citation>? citations,
-    InputMessage? assistantMessage,
     List<Uint8List>? fileImages,
+    InputMessage? assistantMessage,
   }) {
     return NormalChatState(
       status: status ?? this.status,
       citations: citations ?? this.citations,
-      assistantMessage: assistantMessage ?? this.assistantMessage,
       fileImages: fileImages ?? this.fileImages,
+      assistantMessage: assistantMessage ?? this.assistantMessage,
     );
   }
 }

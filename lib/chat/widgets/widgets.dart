@@ -14,22 +14,17 @@ export 'tool_call_bubble.dart';
 export 'tool_result_bubble.dart';
 
 extension InputMessageX on InputMessage {
-  bool get isToolResultMessage {
-    if (content is BlocksMessageContent) {
-      final blocks = (content as BlocksMessageContent).blocks;
-      return blocks.isNotEmpty &&
-          blocks.every((b) => b is ToolResultInputBlock);
-    }
-    return false;
+  bool get hasToolUseBlocks {
+    if (content is! BlocksMessageContent) return false;
+    final messageContent = content as BlocksMessageContent;
+    return messageContent.blocks.any((b) => b is ToolUseInputBlock);
   }
 
-  bool get hasToolUseBlocks {
-    if (content is BlocksMessageContent) {
-      return (content as BlocksMessageContent).blocks.any(
-        (b) => b is ToolUseInputBlock,
-      );
-    }
-    return false;
+  bool get isToolResultMessage {
+    if (content is! BlocksMessageContent) return false;
+    final messageContent = content as BlocksMessageContent;
+    final blocks = messageContent.blocks;
+    return blocks.isNotEmpty && blocks.every((b) => b is ToolResultInputBlock);
   }
 }
 

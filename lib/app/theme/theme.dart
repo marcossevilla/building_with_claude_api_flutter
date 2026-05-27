@@ -7,13 +7,13 @@ export 'markdown_theme.dart';
 
 extension ThemeX on BuildContext {
   ThemeData get theme => Theme.of(this);
-  ColorScheme get colorScheme => Theme.of(this).colorScheme;
   TextTheme get textTheme => Theme.of(this).textTheme;
+  ColorScheme get colorScheme => Theme.of(this).colorScheme;
 }
 
 extension MarkdownThemeDataX on ThemeData {
   MarkdownStyleSheet get markdownStyleSheet {
-    return extension<MarkdownTheme>()?.styleSheet ??
-        MarkdownStyleSheet.fromTheme(this);
+    final styleSheet = extension<MarkdownTheme>()?.styleSheet;
+    return styleSheet ?? MarkdownStyleSheet.fromTheme(this);
   }
 }

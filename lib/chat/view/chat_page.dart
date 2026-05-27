@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/chat/chat.dart';
 import 'package:building_with_claude_api_flutter/chat/live/live.dart';
@@ -91,7 +89,10 @@ class _ChatViewState extends State<ChatView> {
 
     final event = switch ((selectedImage, selectedDocument)) {
       (final image?, _) => ImageSubmitted(image: image, text: text),
-      (_, final doc?) => DocumentSubmitted(document: doc, text: text),
+      (_, final doc?) => switch (doc.type) {
+        DocumentType.pdf => DocumentAttached(document: doc, text: text),
+        DocumentType.csv => DocumentUploaded(document: doc, text: text),
+      },
       _ => TextSubmitted(text: text),
     };
 
@@ -174,18 +175,7 @@ class _ChatViewState extends State<ChatView> {
             );
 
             for (final bytes in state.fileImages) {
-              context.read<ChatBloc>().add(
-                ChatMessageReceived(
-                  message: InputMessage.assistantBlocks([
-                    InputContentBlock.image(
-                      ImageSource.base64(
-                        data: base64Encode(bytes),
-                        mediaType: ImageMediaType.png,
-                      ),
-                    ),
-                  ]),
-                ),
-              );
+              context.read<ChatBloc>().add(FileImageReceived(bytes: bytes));
             }
           },
         ),
@@ -200,18 +190,7 @@ class _ChatViewState extends State<ChatView> {
             );
 
             for (final bytes in state.fileImages) {
-              context.read<ChatBloc>().add(
-                ChatMessageReceived(
-                  message: InputMessage.assistantBlocks([
-                    InputContentBlock.image(
-                      ImageSource.base64(
-                        data: base64Encode(bytes),
-                        mediaType: ImageMediaType.png,
-                      ),
-                    ),
-                  ]),
-                ),
-              );
+              context.read<ChatBloc>().add(FileImageReceived(bytes: bytes));
             }
           },
         ),

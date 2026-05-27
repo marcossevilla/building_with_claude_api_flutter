@@ -20,7 +20,9 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
        super(const ChatState()) {
     on<TextSubmitted>(_onTextSubmitted);
     on<ImageSubmitted>(_onImageSubmitted);
-    on<DocumentSubmitted>(_onDocumentSubmitted);
+    on<DocumentAttached>(_onDocumentAttached);
+    on<DocumentUploaded>(_onDocumentUploaded);
+    on<FileImageReceived>(_onFileImageReceived);
     on<ChatModeToggled>(_onChatModeToggled);
     on<ChatMessageReceived>(_onChatMessageReceived);
   }
@@ -40,6 +42,21 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     Emitter<ChatState> emit,
   ) {
     emit(state.copyWith(messages: [...state.messages, event.message]));
+  }
+
+  void _onFileImageReceived(
+    FileImageReceived event,
+    Emitter<ChatState> emit,
+  ) {
+    final message = InputMessage.assistantBlocks([
+      InputContentBlock.image(
+        ImageSource.base64(
+          data: base64Encode(event.bytes),
+          mediaType: ImageMediaType.png,
+        ),
+      ),
+    ]);
+    emit(state.copyWith(messages: [...state.messages, message]));
   }
 
   Future<void> _onTextSubmitted(
@@ -84,35 +101,48 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
     emit(state.copyWith(status: ChatStatus.idle));
   }
 
-  Future<void> _onDocumentSubmitted(
-    DocumentSubmitted event,
+  Future<void> _onDocumentAttached(
+    DocumentAttached event,
     Emitter<ChatState> emit,
   ) async {
     final byteData = await _assetLoader(event.document.assetPath);
     final bytes = byteData.buffer.asUint8List();
 
-    final InputMessage userMessage;
+    final userMessage = InputMessage.userBlocks([
+      InputContentBlock.document(
+        DocumentSource.base64Pdf(base64Encode(bytes)),
+        title: event.document.displayName,
+        citations: const RequestCitationsConfig(),
+      ),
+      if (event.text.isNotEmpty) InputContentBlock.text(event.text),
+    ]);
 
-    switch (event.document.type) {
-      case DocumentType.pdf:
-        userMessage = InputMessage.userBlocks([
-          InputContentBlock.document(
-            DocumentSource.base64Pdf(base64Encode(bytes)),
-            title: event.document.displayName,
-            citations: const RequestCitationsConfig(),
-          ),
-          if (event.text.isNotEmpty) InputContentBlock.text(event.text),
-        ]);
-      case DocumentType.csv:
-        final fileMetadata = await _anthropicRepository.uploadFile(
-          bytes: bytes,
-          fileName: event.document.displayName,
-        );
-        userMessage = InputMessage.userBlocks([
-          if (event.text.isNotEmpty) InputContentBlock.text(event.text),
-          InputContentBlock.containerUpload(fileId: fileMetadata.id),
-        ]);
-    }
+    emit(
+      state.copyWith(
+        status: ChatStatus.submitting,
+        messages: [...state.messages, userMessage],
+      ),
+    );
+
+    emit(state.copyWith(status: ChatStatus.idle));
+  }
+
+  Future<void> _onDocumentUploaded(
+    DocumentUploaded event,
+    Emitter<ChatState> emit,
+  ) async {
+    final byteData = await _assetLoader(event.document.assetPath);
+    final bytes = byteData.buffer.asUint8List();
+
+    final fileMetadata = await _anthropicRepository.uploadFile(
+      bytes: bytes,
+      fileName: event.document.displayName,
+    );
+
+    final userMessage = InputMessage.userBlocks([
+      if (event.text.isNotEmpty) InputContentBlock.text(event.text),
+      InputContentBlock.containerUpload(fileId: fileMetadata.id),
+    ]);
 
     emit(
       state.copyWith(
