@@ -36,8 +36,8 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
       await emit.forEach(
         _anthropicRepository.chatStream(
           messages: event.messages,
-          extraTools: event.extraTools.isNotEmpty ? event.extraTools : null,
           maxTokens: event.maxTokens,
+          extraTools: event.extraTools.isNotEmpty ? event.extraTools : null,
         ),
         onData: (chatStreamEvent) {
           if (chatStreamEvent is ChatStreamToolCallStartEvent) {
@@ -66,30 +66,32 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
           if (chatStreamEvent is! ChatStreamTextEvent) return state;
 
           buffer.write(chatStreamEvent.text);
+
           return state.copyWith(
             status: LiveChatStatus.loading,
             liveText: buffer.toString(),
           );
         },
-        onError: (_, _) => state.copyWith(
-          status: LiveChatStatus.failure,
-          liveToolCalls: [],
-        ),
+        onError: (_, _) {
+          return state.copyWith(
+            status: LiveChatStatus.failure,
+            liveToolCalls: [],
+          );
+        },
       );
 
-      final fileImages = <Uint8List>[];
-      for (final fileId in fileOutputIds) {
-        fileImages.add(
-          await _anthropicRepository.downloadFile(fileId: fileId),
-        );
-      }
+      final fileImages = await Future.wait(
+        fileOutputIds.map(_anthropicRepository.downloadFile),
+      );
+
+      final assistantMessage =
+          completeMessage ?? InputMessage.assistant(buffer.toString());
 
       emit(
         LiveChatState(
           citations: citations,
-          assistantMessage:
-              completeMessage ?? InputMessage.assistant(buffer.toString()),
           fileImages: fileImages,
+          assistantMessage: assistantMessage,
         ),
       );
     } on Exception {

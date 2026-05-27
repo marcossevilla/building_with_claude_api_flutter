@@ -132,17 +132,17 @@ class AnthropicRepository {
   }
 
   /// Downloads the content of a previously uploaded file by its [fileId].
-  Future<Uint8List> downloadFile({required String fileId}) {
+  Future<Uint8List> downloadFile(String fileId) {
     return _client.files.download(fileId: fileId);
   }
 
   /// Deletes a file from the Files API by its [fileId].
-  Future<FileDeleteResponse> deleteFile({required String fileId}) {
+  Future<FileDeleteResponse> deleteFile(String fileId) {
     return _client.files.deleteFile(fileId: fileId);
   }
 
   /// Retrieves metadata for a previously uploaded file by its [fileId].
-  Future<FileMetadata> retrieveFile({required String fileId}) {
+  Future<FileMetadata> retrieveFile(String fileId) {
     return _client.files.retrieve(fileId: fileId);
   }
 
@@ -414,6 +414,7 @@ class AnthropicRepository {
     for (final toolRequest in toolRequests) {
       final rawInput = toolRequest.input as Map<String, dynamic>? ?? {};
       final tool = ToolCall.tryFromName(toolRequest.name);
+      if (tool == null) continue;
 
       final toolOutput = switch (tool) {
         ToolCall.getCurrentDatetime => getCurrentDatetime(

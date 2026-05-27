@@ -1,20 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/app/app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:intl/intl.dart';
-
-void _openFullscreen(BuildContext context, Uint8List bytes) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => FullscreenImageViewer(bytes: bytes),
-    ),
-  );
-}
 
 class MessageBubble extends StatelessWidget {
   const MessageBubble({required this.message, super.key});
@@ -50,7 +41,7 @@ class MessageBubble extends StatelessWidget {
     };
   }
 
-  bool get _isStandaloneImage {
+  bool get isStandaloneImage {
     if (isUser) return false;
     final blocks = switch (message.content) {
       BlocksMessageContent(:final blocks) => blocks,
@@ -63,16 +54,22 @@ class MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (_isStandaloneImage) {
-      final blocks = (message.content as BlocksMessageContent).blocks
-          .cast<ImageInputBlock>();
+    if (isStandaloneImage && message.content is BlocksMessageContent) {
+      final content = message.content as BlocksMessageContent;
+      final blocks = content.blocks.cast<ImageInputBlock>();
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final block in blocks)
-            _GeneratedImageView(
-              bytes: base64Decode((block.source as Base64ImageSource).data),
+          ...blocks.map(
+            (block) => GeneratedImageView(
+              imageProvider: switch (block.source) {
+                UrlImageSource(:final url) => NetworkImage(url),
+                Base64ImageSource(:final data) => MemoryImage(
+                  base64Decode(data),
+                ),
+              },
             ),
+          ),
         ],
       );
     }
@@ -112,10 +109,13 @@ class MessageBubble extends StatelessWidget {
   }
 }
 
-class _GeneratedImageView extends StatelessWidget {
-  const _GeneratedImageView({required this.bytes});
+class GeneratedImageView extends StatelessWidget {
+  const GeneratedImageView({
+    required this.imageProvider,
+    super.key,
+  });
 
-  final Uint8List bytes;
+  final ImageProvider imageProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +123,15 @@ class _GeneratedImageView extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
       child: Center(
         child: GestureDetector(
-          onTap: () => _openFullscreen(context, bytes),
+          onTap: () async {
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => FullscreenImageViewer(
+                  imageProvider: imageProvider,
+                ),
+              ),
+            );
+          },
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
@@ -133,7 +141,10 @@ class _GeneratedImageView extends StatelessWidget {
             ),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
-              child: Image.memory(bytes, fit: BoxFit.fitWidth),
+              child: Image(
+                image: imageProvider,
+                fit: BoxFit.fitWidth,
+              ),
             ),
           ),
         ),
@@ -143,24 +154,19 @@ class _GeneratedImageView extends StatelessWidget {
 }
 
 class FullscreenImageViewer extends StatelessWidget {
-  const FullscreenImageViewer({required this.bytes, super.key});
+  const FullscreenImageViewer({required this.imageProvider, super.key});
 
-  final Uint8List bytes;
+  final ImageProvider imageProvider;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
+      appBar: AppBar(),
       body: Center(
         child: InteractiveViewer(
           minScale: 0.5,
           maxScale: 4,
-          child: Image.memory(bytes, fit: BoxFit.contain),
+          child: Image(image: imageProvider, fit: BoxFit.contain),
         ),
       ),
     );
@@ -172,28 +178,27 @@ class AttachmentPreviews extends StatelessWidget {
 
   final MessageContent content;
 
+  List<InputContentBlock> get blocks => switch (content) {
+    BlocksMessageContent(:final blocks) => blocks,
+    _ => [],
+  };
+
+  Iterable<Widget?> get previews => blocks.map(
+    (block) => switch (block) {
+      ImageInputBlock(:final source) => ImageAttachmentPreview(
+        imageSource: source,
+      ),
+      DocumentInputBlock(:final title) => DocumentAttachmentPreview(
+        title: title,
+      ),
+      ContainerUploadInputBlock() => const FileAttachmentPreview(),
+      _ => null,
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
-    final blocks = switch (content) {
-      BlocksMessageContent(:final blocks) => blocks,
-      _ => null,
-    };
-
-    if (blocks == null) return const SizedBox.shrink();
-
-    final previews = blocks.map(
-      (block) => switch (block) {
-        ImageInputBlock(:final Base64ImageSource source) =>
-          ImageAttachmentPreview(source: source),
-        DocumentInputBlock(:final title) => DocumentAttachmentPreview(
-          title: title,
-        ),
-        ContainerUploadInputBlock() => const FileAttachmentPreview(),
-        _ => null,
-      },
-    );
-
-    if (previews.isEmpty) return const SizedBox.shrink();
+    if (blocks.isEmpty || previews.isEmpty) return const SizedBox.shrink();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -205,24 +210,36 @@ class AttachmentPreviews extends StatelessWidget {
 
 class ImageAttachmentPreview extends StatelessWidget {
   @visibleForTesting
-  const ImageAttachmentPreview({required this.source, super.key});
+  const ImageAttachmentPreview({required this.imageSource, super.key});
 
-  final Base64ImageSource source;
+  final ImageSource imageSource;
+
+  ImageProvider get imageProvider => switch (imageSource) {
+    UrlImageSource(:final url) => NetworkImage(url),
+    Base64ImageSource(:final data) => MemoryImage(base64Decode(data)),
+  };
 
   @override
   Widget build(BuildContext context) {
-    final bytes = base64Decode(source.data);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: GestureDetector(
-        onTap: () => _openFullscreen(context, bytes),
+        onTap: () async {
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => FullscreenImageViewer(
+                imageProvider: imageProvider,
+              ),
+            ),
+          );
+        },
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
-          child: Image.memory(
-            bytes,
+          child: Image(
             fit: BoxFit.cover,
             width: 160,
             height: 160,
+            image: imageProvider,
           ),
         ),
       ),
@@ -236,6 +253,7 @@ class FileAttachmentPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
 
     return Padding(
@@ -259,7 +277,7 @@ class FileAttachmentPreview extends StatelessWidget {
             Flexible(
               child: Text(
                 'File',
-                style: context.textTheme.labelMedium?.copyWith(
+                style: textTheme.labelMedium?.copyWith(
                   color: colorScheme.onPrimaryContainer,
                 ),
                 overflow: TextOverflow.ellipsis,

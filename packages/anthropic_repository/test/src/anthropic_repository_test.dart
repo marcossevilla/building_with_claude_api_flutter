@@ -401,14 +401,14 @@ void main() {
         );
       });
 
-      test('returns empty stream when no emittable events', () async {
+      test('emits only complete event when no text or tool events', () async {
         when(() => messagesResource.createStream(any())).thenAnswer(
           (_) => fakeStream([const PingEvent()]),
         );
 
         await expectLater(
           anthropicRepository.chatStream(messages: [InputMessage.user('hi')]),
-          emitsDone,
+          emitsInOrder([isA<ChatStreamCompleteEvent>(), emitsDone]),
         );
       });
 

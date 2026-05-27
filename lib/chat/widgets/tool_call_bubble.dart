@@ -8,13 +8,13 @@ class ToolCallBubble extends StatelessWidget {
 
   final InputMessage message;
 
-  /// A user-friendly name for this tool, used in the UI.
-  String friendlyToolName(ToolCall toolCall) {
-    return switch (toolCall) {
+  @visibleForTesting
+  String friendlyName(String rawName) {
+    return switch (ToolCall.tryFromName(rawName)) {
       ToolCall.getCurrentDatetime => 'Getting current date & time',
       ToolCall.addDurationToDatetime => 'Calculating date & time',
       ToolCall.setReminder => 'Setting a reminder',
-      _ => toBeginningOfSentenceCase(toolCall.name.replaceAll('_', ' ')),
+      _ => toBeginningOfSentenceCase(rawName.replaceAll('_', ' ')),
     };
   }
 
@@ -55,7 +55,7 @@ class ToolCallBubble extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    friendlyToolName(ToolCall.tryFromName(block.name)),
+                    friendlyName(block.name),
                     style: TextStyle(
                       color: colorScheme.onSurface,
                       fontWeight: FontWeight.w600,

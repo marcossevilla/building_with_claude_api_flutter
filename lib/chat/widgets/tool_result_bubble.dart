@@ -2,15 +2,21 @@ import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:flutter/material.dart';
 
 class ToolResultBubble extends StatelessWidget {
-  const ToolResultBubble({required this.message, super.key});
+  const ToolResultBubble({required this.messageContent, super.key});
 
-  final InputMessage message;
+  final MessageContent messageContent;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final blocks = (message.content as BlocksMessageContent).blocks;
-    final resultBlocks = blocks.whereType<ToolResultInputBlock>().toList();
+
+    if (messageContent is! BlocksMessageContent) return const SizedBox.shrink();
+
+    final content = messageContent as BlocksMessageContent;
+
+    final resultBlocks = content.blocks
+        .whereType<ToolResultInputBlock>()
+        .toList();
 
     return Align(
       alignment: Alignment.centerLeft,

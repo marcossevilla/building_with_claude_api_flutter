@@ -98,7 +98,7 @@ class ChatHistory extends StatelessWidget {
         }
 
         if (message.isToolResultMessage) {
-          return ToolResultBubble(message: message);
+          return ToolResultBubble(messageContent: message.content);
         }
 
         return MessageBubble(message: message);

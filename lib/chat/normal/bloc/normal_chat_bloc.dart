@@ -29,22 +29,19 @@ class NormalChatBloc extends Bloc<NormalChatEvent, NormalChatState> {
     try {
       final result = await _anthropicRepository.chat(
         messages: event.messages,
-        extraTools: event.extraTools.isNotEmpty ? event.extraTools : null,
         maxTokens: event.maxTokens,
+        extraTools: event.extraTools.isNotEmpty ? event.extraTools : null,
       );
 
-      final fileImages = <Uint8List>[];
-      for (final fileId in result.fileOutputIds) {
-        fileImages.add(
-          await _anthropicRepository.downloadFile(fileId: fileId),
-        );
-      }
+      final fileImages = await Future.wait(
+        result.fileOutputIds.map(_anthropicRepository.downloadFile),
+      );
 
       emit(
         NormalChatState(
           citations: result.citations,
-          assistantMessage: result.messages.last,
           fileImages: fileImages,
+          assistantMessage: result.messages.last,
         ),
       );
     } on Exception {

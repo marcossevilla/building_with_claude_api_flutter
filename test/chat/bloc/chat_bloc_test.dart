@@ -258,6 +258,23 @@ void main() {
       group('with document (upload)', () {
         final fakeBytes = Uint8List.fromList([1, 2, 3]);
 
+        setUp(() {
+          when(
+            () => anthropicRepository.uploadFile(
+              bytes: any(named: 'bytes'),
+              fileName: any(named: 'fileName'),
+            ),
+          ).thenAnswer(
+            (_) async => FileMetadata(
+              id: 'fake-file-id',
+              filename: 'streaming.csv',
+              mimeType: 'text/csv',
+              sizeBytes: 3,
+              createdAt: DateTime(2025),
+            ),
+          );
+        });
+
         blocTest<ChatBloc, ChatState>(
           'uploads file and builds containerUpload message, '
           'emits [submitting, idle]',

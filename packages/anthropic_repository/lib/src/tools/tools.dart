@@ -33,12 +33,12 @@ enum ToolCall {
   const ToolCall(this.toolName);
 
   /// Returns the [ToolCall] whose [toolName] matches [name],
-  /// throws if no match is found.
-  factory ToolCall.tryFromName(String name) {
+  /// or null if no match is found.
+  static ToolCall? tryFromName(String name) {
     for (final tool in values) {
       if (tool.toolName == name) return tool;
     }
-    throw Exception('Tool name does not exist.');
+    return null;
   }
 
   /// The name used to identify this tool.

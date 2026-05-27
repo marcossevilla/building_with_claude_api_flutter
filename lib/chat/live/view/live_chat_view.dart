@@ -76,7 +76,7 @@ class _LiveChatViewState extends State<LiveChatView> {
             final message = messages[index];
 
             if (message.isToolResultMessage) {
-              return ToolResultBubble(message: message);
+              return ToolResultBubble(messageContent: message.content);
             }
 
             if (message.hasToolUseBlocks) {
