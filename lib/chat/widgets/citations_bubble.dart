@@ -16,72 +16,67 @@ class _CitationsBubbleState extends State<CitationsBubble> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
     final count = widget.citations.length;
-    final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
 
     return Align(
       alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.75,
-        ),
-        decoration: BoxDecoration(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: size.width * 0.75),
+        child: Card(
+          margin: const EdgeInsets.symmetric(vertical: 4),
           color: colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            InkWell(
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => setState(() => isExpanded = !isExpanded),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.format_quote,
-                      size: 16,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '$count ${count == 1 ? 'source' : 'sources'}',
-                      style: textTheme.labelMedium?.copyWith(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              InkWell(
+                borderRadius: const BorderRadius.all(Radius.circular(12)),
+                onTap: () => setState(() => isExpanded = !isExpanded),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.format_quote,
+                        size: 16,
                         color: colorScheme.onSurfaceVariant,
                       ),
-                    ),
-                    const SizedBox(width: 4),
-                    Icon(
-                      isExpanded ? Icons.expand_less : Icons.expand_more,
-                      size: 16,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ],
+                      const SizedBox(width: 6),
+                      Text(
+                        '$count ${count == 1 ? 'source' : 'sources'}',
+                        style: context.textTheme.labelMedium,
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        isExpanded ? Icons.expand_less : Icons.expand_more,
+                        size: 16,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            if (isExpanded) ...[
-              Divider(
-                height: 1,
-                color: colorScheme.outlineVariant,
-              ),
-              ...widget.citations.indexed.map(
-                (pair) => CitationItem(
-                  index: pair.$1,
-                  isLast: pair.$1 == widget.citations.length - 1,
-                  citation: pair.$2,
+              if (isExpanded) ...[
+                Divider(
+                  height: 1,
+                  color: colorScheme.outlineVariant,
                 ),
-              ),
+                ...widget.citations.indexed.map(
+                  (pair) => CitationItem(
+                    index: pair.$1,
+                    isLast: pair.$1 == widget.citations.length - 1,
+                    citation: pair.$2,
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -155,27 +150,28 @@ class CitationItem extends StatelessWidget {
           child: Text(
             title,
             style: textTheme.labelMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w600,
             ),
           ),
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-            decoration: BoxDecoration(
-              color: colorScheme.surface,
-              borderRadius: BorderRadius.circular(6),
+          child: Card(
+            color: colorScheme.surface,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(6)),
             ),
-            child: Text(
-              citedText,
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurface,
-                fontStyle: FontStyle.italic,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Text(
+                citedText,
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurface,
+                  fontStyle: FontStyle.italic,
+                ),
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
               ),
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
         ),

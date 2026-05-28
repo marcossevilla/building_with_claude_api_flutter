@@ -118,19 +118,18 @@ class SelectedImagePreview extends StatelessWidget {
               height: 80,
             ),
           ),
-          GestureDetector(
-            onTap: onClear,
-            child: Container(
-              margin: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: colorScheme.surface,
-                shape: BoxShape.circle,
+          Padding(
+            padding: const EdgeInsets.all(2),
+            child: IconButton(
+              onPressed: onClear,
+              iconSize: 16,
+              style: IconButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(24, 24),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                backgroundColor: colorScheme.surface,
               ),
-              child: Icon(
-                Icons.close,
-                size: 16,
-                color: colorScheme.onSurface,
-              ),
+              icon: const Icon(Icons.close),
             ),
           ),
         ],

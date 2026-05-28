@@ -34,45 +34,45 @@ class StreamingBubble extends StatelessWidget {
 
     return Align(
       alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: size.width * .75),
-        decoration: BoxDecoration(
-          color: colorScheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(12),
+        child: Card(
+          margin: const EdgeInsets.symmetric(vertical: 4),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: switch ((hasToolCalls, hasText)) {
+              // Tools running, no text yet — spinning chips + typing dots.
+              (true, false) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ToolChips.pending(toolCalls: toolCalls),
+                  const SizedBox(height: 8),
+                  TypingIndicator(color: colorScheme.onSecondaryContainer),
+                ],
+              ),
+
+              // Tools done, text streaming — completed chips above markdown.
+              (true, true) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ToolChips.done(toolCalls: toolCalls),
+                  const SizedBox(height: 8),
+                  MarkdownWithCursor(text: text),
+                ],
+              ),
+
+              // No tool calls, no text yet — plain typing indicator.
+              (false, false) => TypingIndicator(
+                color: colorScheme.onSecondaryContainer,
+              ),
+
+              // No tool calls, text streaming — plain markdown + cursor.
+              (false, true) => MarkdownWithCursor(text: text),
+            },
+          ),
         ),
-        child: switch ((hasToolCalls, hasText)) {
-          // Tools running, no text yet — spinning chips + typing dots.
-          (true, false) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ToolChips.pending(toolCalls: toolCalls),
-              const SizedBox(height: 8),
-              TypingIndicator(color: colorScheme.onSecondaryContainer),
-            ],
-          ),
-
-          // Tools done, text streaming — completed chips above markdown.
-          (true, true) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ToolChips.done(toolCalls: toolCalls),
-              const SizedBox(height: 8),
-              MarkdownWithCursor(text: text),
-            ],
-          ),
-
-          // No tool calls, no text yet — plain typing indicator.
-          (false, false) => TypingIndicator(
-            color: colorScheme.onSecondaryContainer,
-          ),
-
-          // No tool calls, text streaming — plain markdown + cursor.
-          (false, true) => MarkdownWithCursor(text: text),
-        },
       ),
     );
   }
@@ -101,23 +101,14 @@ class ToolChips extends StatelessWidget {
       runSpacing: 6,
       children: [
         ...toolCalls.map(
-          (name) => Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (done)
-                  Icon(
+          (name) => Chip(
+            avatar: done
+                ? Icon(
                     Icons.check_circle_outline,
                     size: 12,
                     color: colorScheme.onPrimaryContainer,
                   )
-                else
-                  SizedBox.square(
+                : SizedBox.square(
                     dimension: 12,
                     child: CircularProgressIndicator(
                       strokeWidth: 1.5,
@@ -126,17 +117,7 @@ class ToolChips extends StatelessWidget {
                       ),
                     ),
                   ),
-                const SizedBox(width: 5),
-                Text(
-                  friendlyName(name),
-                  style: TextStyle(
-                    color: colorScheme.onPrimaryContainer,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
+            label: Text(friendlyName(name)),
           ),
         ),
       ],
@@ -179,8 +160,6 @@ class _MarkdownWithCursorState extends State<MarkdownWithCursor>
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -198,10 +177,7 @@ class _MarkdownWithCursorState extends State<MarkdownWithCursor>
             width: 2,
             height: 14,
             margin: const EdgeInsets.only(bottom: 2),
-            decoration: BoxDecoration(
-              color: colorScheme.onSecondaryContainer,
-              borderRadius: BorderRadius.circular(1),
-            ),
+            color: context.colorScheme.onSecondaryContainer,
           ),
         ),
       ],
@@ -209,8 +185,6 @@ class _MarkdownWithCursorState extends State<MarkdownWithCursor>
   }
 }
 
-/// Three bouncing dots shown when streaming has started but no text has
-/// arrived yet (e.g. the model is still processing tool calls).
 class TypingIndicator extends StatefulWidget {
   @visibleForTesting
   const TypingIndicator({required this.color, super.key});
@@ -223,24 +197,23 @@ class TypingIndicator extends StatefulWidget {
 
 class _TypingIndicatorState extends State<TypingIndicator>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final List<Animation<double>> _animations;
+  late final AnimationController controller;
+  late final List<Animation<double>> animations;
 
-  // One full cycle: 3 dots × 150 ms stagger + 400 ms for last dot = 700 ms.
-  static const _cycleDuration = 700;
+  static const cycleDuration = 700;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: _cycleDuration),
+      duration: const Duration(milliseconds: cycleDuration),
     );
-    unawaited(_controller.repeat());
+    unawaited(controller.repeat());
 
-    _animations = List.generate(3, (i) {
+    animations = List.generate(3, (i) {
       final delayMs = i * 150.0;
-      final holdAfterMs = _cycleDuration - delayMs - 400;
+      final holdAfterMs = cycleDuration - delayMs - 400;
       return TweenSequence<double>([
         if (delayMs > 0)
           TweenSequenceItem(tween: ConstantTween(0), weight: delayMs),
@@ -260,13 +233,13 @@ class _TypingIndicatorState extends State<TypingIndicator>
         ),
         if (holdAfterMs > 0)
           TweenSequenceItem(tween: ConstantTween(0), weight: holdAfterMs),
-      ]).animate(_controller);
+      ]).animate(controller);
     });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    controller.dispose();
     super.dispose();
   }
 
@@ -277,9 +250,9 @@ class _TypingIndicatorState extends State<TypingIndicator>
       children: List.generate(
         3,
         (i) => AnimatedBuilder(
-          animation: _animations[i],
+          animation: animations[i],
           builder: (context, _) => Transform.translate(
-            offset: Offset(0, _animations[i].value),
+            offset: Offset(0, animations[i].value),
             child: Container(
               width: 6,
               height: 6,

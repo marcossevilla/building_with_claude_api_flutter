@@ -44,6 +44,8 @@ class DocumentPickerSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = context.textTheme;
+
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -53,14 +55,12 @@ class DocumentPickerSheet extends StatelessWidget {
           children: [
             Text(
               'Select a demo document',
-              style: context.textTheme.titleMedium,
+              style: textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             Text(
               'A suggested prompt will be pre-filled — edit it or send as-is.',
-              style: context.textTheme.bodySmall?.copyWith(
-                color: context.colorScheme.outline,
-              ),
+              style: textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
             ...DemoDocument.values.map(
@@ -93,7 +93,6 @@ class SelectedDocumentPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
 
     return Padding(
@@ -101,45 +100,43 @@ class SelectedDocumentPreview extends StatelessWidget {
       child: Stack(
         alignment: Alignment.topRight,
         children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
+          SizedBox.square(
+            dimension: 80,
+            child: Card(
               color: colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  _iconFor(document.type),
-                  color: colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  document.displayName,
-                  style: textTheme.labelSmall?.copyWith(
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.all(Radius.circular(8)),
+              ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    _iconFor(document.type),
                     color: colorScheme.onSurfaceVariant,
                   ),
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
-              ],
+                  const SizedBox(height: 4),
+                  Text(
+                    document.displayName,
+                    style: context.textTheme.labelSmall,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
             ),
           ),
-          GestureDetector(
-            onTap: onClear,
-            child: Container(
-              margin: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: colorScheme.surface,
-                shape: BoxShape.circle,
+          Padding(
+            padding: const EdgeInsets.all(2),
+            child: IconButton(
+              onPressed: onClear,
+              iconSize: 16,
+              style: IconButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size(24, 24),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                backgroundColor: colorScheme.surface,
               ),
-              child: Icon(
-                Icons.close,
-                size: 16,
-                color: colorScheme.onSurface,
-              ),
+              icon: const Icon(Icons.close),
             ),
           ),
         ],

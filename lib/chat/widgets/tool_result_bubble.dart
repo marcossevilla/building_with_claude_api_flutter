@@ -1,4 +1,5 @@
 import 'package:anthropic_repository/anthropic_repository.dart';
+import 'package:building_with_claude_api_flutter/app/app.dart';
 import 'package:flutter/material.dart';
 
 class ToolResultBubble extends StatelessWidget {
@@ -8,7 +9,7 @@ class ToolResultBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = context.colorScheme;
 
     if (messageContent is! BlocksMessageContent) return const SizedBox.shrink();
 
@@ -31,36 +32,39 @@ class ToolResultBubble extends StatelessWidget {
                     .join('\n') ??
                 '';
 
-            return Container(
+            return Card(
               margin: const EdgeInsets.symmetric(vertical: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: colorScheme.outlineVariant,
-                ),
+              color: colorScheme.surfaceContainerLow,
+              shape: RoundedRectangleBorder(
+                borderRadius: const BorderRadius.all(Radius.circular(12)),
+                side: BorderSide(color: colorScheme.outlineVariant),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.check_circle_outline,
-                    size: 16,
-                    color: colorScheme.tertiary,
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      text,
-                      style: TextStyle(
-                        color: colorScheme.onSurface,
-                        fontSize: 13,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.check_circle_outline,
+                      size: 16,
+                      color: colorScheme.tertiary,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        text,
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurface,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
           }),

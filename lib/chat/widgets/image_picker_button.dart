@@ -53,9 +53,7 @@ class ImagePickerSheet extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               'A suggested prompt will be pre-filled — edit it or send as-is.',
-              style: context.textTheme.bodySmall?.copyWith(
-                color: context.colorScheme.outline,
-              ),
+              style: context.textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
             GridView.builder(
