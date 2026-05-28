@@ -5,7 +5,6 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:building_with_claude_api_flutter/chat/chat.dart';
 import 'package:building_with_claude_api_flutter/chat/live/live.dart';
 import 'package:building_with_claude_api_flutter/chat/normal/normal.dart';
-import 'package:building_with_claude_api_flutter/chat/view/chat_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,7 +71,7 @@ void main() {
 
     group('LiveChatBloc listener', () {
       testWidgets(
-        'dispatches ChatMessageReceived when loading → idle with assistantMessage',
+        'dispatches ChatMessageReceived when loading → idle',
         (tester) async {
           final assistantMessage = InputMessage.assistant('Reply');
 
@@ -80,10 +79,7 @@ void main() {
             liveChatBloc,
             Stream.fromIterable([
               const LiveChatState(status: LiveChatStatus.loading),
-              LiveChatState(
-                status: LiveChatStatus.idle,
-                assistantMessage: assistantMessage,
-              ),
+              LiveChatState(assistantMessages: [assistantMessage]),
             ]),
             initialState: const LiveChatState(),
           );
@@ -108,8 +104,7 @@ void main() {
             Stream.fromIterable([
               const LiveChatState(status: LiveChatStatus.loading),
               LiveChatState(
-                status: LiveChatStatus.idle,
-                assistantMessage: assistantMessage,
+                assistantMessages: [assistantMessage],
                 fileImages: [imageBytes],
               ),
             ]),
@@ -129,7 +124,7 @@ void main() {
 
     group('NormalChatBloc listener', () {
       testWidgets(
-        'dispatches ChatMessageReceived when loading → idle with assistantMessage',
+        'dispatches ChatMessageReceived when loading → idle',
         (tester) async {
           final assistantMessage = InputMessage.assistant('Normal reply');
 
@@ -137,10 +132,7 @@ void main() {
             normalChatBloc,
             Stream.fromIterable([
               const NormalChatState(status: NormalChatStatus.loading),
-              NormalChatState(
-                status: NormalChatStatus.idle,
-                assistantMessage: assistantMessage,
-              ),
+              NormalChatState(assistantMessages: [assistantMessage]),
             ]),
             initialState: const NormalChatState(),
           );
@@ -165,8 +157,7 @@ void main() {
             Stream.fromIterable([
               const NormalChatState(status: NormalChatStatus.loading),
               NormalChatState(
-                status: NormalChatStatus.idle,
-                assistantMessage: assistantMessage,
+                assistantMessages: [assistantMessage],
                 fileImages: [imageBytes],
               ),
             ]),

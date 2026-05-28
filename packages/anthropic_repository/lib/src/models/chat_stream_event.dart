@@ -25,8 +25,8 @@ sealed class ChatStreamEvent {
   const factory ChatStreamEvent.citation(Citation citation) =
       ChatStreamCitationEvent;
 
-  /// The complete assistant [message] once the stream has finished.
-  const factory ChatStreamEvent.complete(InputMessage message) =
+  /// All new [messages] added during the stream (tool turns + final reply).
+  const factory ChatStreamEvent.complete(List<InputMessage> messages) =
       ChatStreamCompleteEvent;
 
   /// A file produced by code execution, identified by [fileId].
@@ -61,14 +61,15 @@ final class ChatStreamCitationEvent extends ChatStreamEvent {
   final Citation citation;
 }
 
-/// A [ChatStreamEvent] carrying the complete assistant message once the stream
-/// has finished.
+/// A [ChatStreamEvent] carrying all new messages added during the stream
+/// (tool call turns + the final assistant reply).
 final class ChatStreamCompleteEvent extends ChatStreamEvent {
-  /// Creates a [ChatStreamCompleteEvent] with the final [message].
-  const ChatStreamCompleteEvent(this.message);
+  /// Creates a [ChatStreamCompleteEvent] with the new [messages].
+  const ChatStreamCompleteEvent(this.messages);
 
-  /// The full assistant message produced by the stream.
-  final InputMessage message;
+  /// All messages appended during the stream, starting from the first
+  /// assistant tool-use turn through the final text reply.
+  final List<InputMessage> messages;
 }
 
 /// A [ChatStreamEvent] carrying a file ID produced by code execution.

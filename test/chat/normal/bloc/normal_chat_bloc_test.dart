@@ -50,9 +50,9 @@ void main() {
           isA<NormalChatState>()
               .having((s) => s.status, 'status', NormalChatStatus.idle)
               .having(
-                (s) => s.assistantMessage,
-                'assistantMessage',
-                assistantMessage,
+                (s) => s.assistantMessages,
+                'assistantMessages',
+                [assistantMessage],
               ),
         ],
       );

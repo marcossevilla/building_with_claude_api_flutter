@@ -31,7 +31,7 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
       final toolCalls = <String>[];
       final citations = <Citation>[];
       final fileOutputIds = <String>[];
-      InputMessage? completeMessage;
+      List<InputMessage>? completeMessages;
 
       await emit.forEach(
         _anthropicRepository.chatStream(
@@ -59,7 +59,7 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
           }
 
           if (chatStreamEvent is ChatStreamCompleteEvent) {
-            completeMessage = chatStreamEvent.message;
+            completeMessages = chatStreamEvent.messages;
             return state;
           }
 
@@ -84,14 +84,14 @@ class LiveChatBloc extends Bloc<LiveChatEvent, LiveChatState> {
         fileOutputIds.map(_anthropicRepository.downloadFile),
       );
 
-      final assistantMessage =
-          completeMessage ?? InputMessage.assistant(buffer.toString());
+      final assistantMessages =
+          completeMessages ?? [InputMessage.assistant(buffer.toString())];
 
       emit(
         LiveChatState(
           citations: citations,
           fileImages: fileImages,
-          assistantMessage: assistantMessage,
+          assistantMessages: assistantMessages,
         ),
       );
     } on Exception {

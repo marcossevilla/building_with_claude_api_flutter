@@ -167,13 +167,13 @@ class _ChatViewState extends State<ChatView> {
           listenWhen: (prev, curr) =>
               prev.status == LiveChatStatus.loading &&
               curr.status == LiveChatStatus.idle &&
-              curr.assistantMessage != null,
-
+              curr.assistantMessages.isNotEmpty,
           listener: (context, state) {
-            context.read<ChatBloc>().add(
-              ChatMessageReceived(message: state.assistantMessage!),
-            );
-
+            for (final message in state.assistantMessages) {
+              context.read<ChatBloc>().add(
+                ChatMessageReceived(message: message),
+              );
+            }
             for (final bytes in state.fileImages) {
               context.read<ChatBloc>().add(FileImageReceived(bytes: bytes));
             }
@@ -183,12 +183,13 @@ class _ChatViewState extends State<ChatView> {
           listenWhen: (prev, curr) =>
               prev.status == NormalChatStatus.loading &&
               curr.status == NormalChatStatus.idle &&
-              curr.assistantMessage != null,
+              curr.assistantMessages.isNotEmpty,
           listener: (context, state) {
-            context.read<ChatBloc>().add(
-              ChatMessageReceived(message: state.assistantMessage!),
-            );
-
+            for (final message in state.assistantMessages) {
+              context.read<ChatBloc>().add(
+                ChatMessageReceived(message: message),
+              );
+            }
             for (final bytes in state.fileImages) {
               context.read<ChatBloc>().add(FileImageReceived(bytes: bytes));
             }

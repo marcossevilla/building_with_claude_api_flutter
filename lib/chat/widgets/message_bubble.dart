@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/app/app.dart';
-import 'package:building_with_claude_api_flutter/chat/widgets/fullscreen_image_viewer.dart';
+import 'package:building_with_claude_api_flutter/chat/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 
@@ -54,7 +54,7 @@ class MessageBubble extends StatelessWidget {
         children: [
           ...blocks.map(
             (block) => GeneratedImageView(
-              imageProvider: switch (block.source) {
+              image: switch (block.source) {
                 UrlImageSource(:final url) => NetworkImage(url),
                 Base64ImageSource(:final data) => MemoryImage(
                   base64Decode(data),
@@ -106,23 +106,24 @@ class MessageBubble extends StatelessWidget {
 
 class GeneratedImageView extends StatelessWidget {
   const GeneratedImageView({
-    required this.imageProvider,
+    required this.image,
     super.key,
   });
 
-  final ImageProvider imageProvider;
+  final ImageProvider image;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 16),
-      child: Center(
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 4, right: 16),
         child: GestureDetector(
           onTap: () async {
             await Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => FullscreenImageViewer(
-                  imageProvider: imageProvider,
+                  image: image,
                 ),
               ),
             );
@@ -135,7 +136,7 @@ class GeneratedImageView extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: Image(
-                image: imageProvider,
+                image: image,
                 fit: BoxFit.fitWidth,
               ),
             ),
@@ -183,11 +184,14 @@ class AttachmentPreviews extends StatelessWidget {
 
 class ImageAttachmentPreview extends StatelessWidget {
   @visibleForTesting
-  const ImageAttachmentPreview({required this.imageSource, super.key});
+  const ImageAttachmentPreview({
+    required this.imageSource,
+    super.key,
+  });
 
   final ImageSource imageSource;
 
-  ImageProvider get imageProvider => switch (imageSource) {
+  ImageProvider get image => switch (imageSource) {
     UrlImageSource(:final url) => NetworkImage(url),
     Base64ImageSource(:final data) => MemoryImage(base64Decode(data)),
   };
@@ -201,7 +205,7 @@ class ImageAttachmentPreview extends StatelessWidget {
           await Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => FullscreenImageViewer(
-                imageProvider: imageProvider,
+                image: image,
               ),
             ),
           );
@@ -210,7 +214,7 @@ class ImageAttachmentPreview extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           child: Image(
             fit: BoxFit.cover,
-            image: imageProvider,
+            image: image,
             width: 160,
             height: 160,
           ),

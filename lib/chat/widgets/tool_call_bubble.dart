@@ -29,42 +29,16 @@ class ToolCallBubble extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (textBlocks.isNotEmpty) MessageBubble(message: message),
           ...toolUseBlocks.map(
-            (block) => Card(
-              margin: const EdgeInsets.symmetric(vertical: 4),
-              color: colorScheme.surfaceContainerHigh,
-              shape: RoundedRectangleBorder(
-                borderRadius: const BorderRadius.all(Radius.circular(12)),
-                side: BorderSide(color: colorScheme.outlineVariant),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 10,
-                  horizontal: 12,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.build,
-                      size: 16,
-                      color: colorScheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      friendlyName(block.name),
-                      style: context.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurface,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            (block) => ToolStepCard(
+              icon: Icons.build,
+              label: friendlyName(block.name),
+              iconColor: colorScheme.primary,
+              cardColor: colorScheme.surfaceContainerHigh,
             ),
           ),
         ],

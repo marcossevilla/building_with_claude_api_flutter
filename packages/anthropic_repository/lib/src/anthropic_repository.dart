@@ -336,7 +336,9 @@ class AnthropicRepository {
       ];
 
       if (response.stopReason != StopReason.toolUse) {
-        yield ChatStreamEvent.complete(currentMessages.last);
+        yield ChatStreamEvent.complete(
+          currentMessages.skip(messages.length).toList(),
+        );
         return;
       }
 

@@ -12,6 +12,7 @@ export 'image_picker_button.dart';
 export 'message_bubble.dart';
 export 'tool_call_bubble.dart';
 export 'tool_result_bubble.dart';
+export 'tool_step_card.dart';
 
 extension InputMessageX on InputMessage {
   bool get hasToolUseBlocks {

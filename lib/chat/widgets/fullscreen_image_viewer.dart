@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 class FullscreenImageViewer extends StatelessWidget {
-  const FullscreenImageViewer({required this.imageProvider, super.key});
+  const FullscreenImageViewer({required this.image, super.key});
 
-  final ImageProvider imageProvider;
+  final ImageProvider image;
 
   @override
   Widget build(BuildContext context) {
@@ -13,7 +13,7 @@ class FullscreenImageViewer extends StatelessWidget {
         child: InteractiveViewer(
           minScale: 0.5,
           maxScale: 4,
-          child: Image(image: imageProvider, fit: BoxFit.contain),
+          child: Image(image: image, fit: BoxFit.contain),
         ),
       ),
     );

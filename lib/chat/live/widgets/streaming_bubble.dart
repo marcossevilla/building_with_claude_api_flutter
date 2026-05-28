@@ -97,8 +97,8 @@ class ToolChips extends StatelessWidget {
     final colorScheme = context.colorScheme;
 
     return Wrap(
-      spacing: 6,
-      runSpacing: 6,
+      spacing: 4,
+      runSpacing: 2,
       children: [
         ...toolCalls.map(
           (name) => Chip(

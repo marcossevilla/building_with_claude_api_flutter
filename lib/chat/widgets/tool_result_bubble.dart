@@ -1,5 +1,6 @@
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/app/app.dart';
+import 'package:building_with_claude_api_flutter/chat/widgets/tool_step_card.dart';
 import 'package:flutter/material.dart';
 
 class ToolResultBubble extends StatelessWidget {
@@ -22,6 +23,7 @@ class ToolResultBubble extends StatelessWidget {
     return Align(
       alignment: Alignment.centerLeft,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ...resultBlocks.map((block) {
@@ -32,40 +34,11 @@ class ToolResultBubble extends StatelessWidget {
                     .join('\n') ??
                 '';
 
-            return Card(
-              margin: const EdgeInsets.symmetric(vertical: 4),
-              color: colorScheme.surfaceContainerLow,
-              shape: RoundedRectangleBorder(
-                borderRadius: const BorderRadius.all(Radius.circular(12)),
-                side: BorderSide(color: colorScheme.outlineVariant),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 10,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.check_circle_outline,
-                      size: 16,
-                      color: colorScheme.tertiary,
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        text,
-                        style: context.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurface,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+            return ToolStepCard(
+              icon: Icons.check_circle_outline,
+              label: text,
+              iconColor: colorScheme.tertiary,
+              cardColor: colorScheme.surfaceContainerLow,
             );
           }),
         ],

@@ -41,7 +41,9 @@ class NormalChatBloc extends Bloc<NormalChatEvent, NormalChatState> {
         NormalChatState(
           citations: result.citations,
           fileImages: fileImages,
-          assistantMessage: result.messages.last,
+          assistantMessages: result.messages
+              .skip(event.messages.length)
+              .toList(),
         ),
       );
     } on Exception {

@@ -29,7 +29,7 @@ void main() {
 
     group(LiveChatSubmitted, () {
       blocTest<LiveChatBloc, LiveChatState>(
-        'emits [loading, idle] with assistantMessage on success',
+        'emits [loading, idle] with assistantMessages on success',
         setUp: () {
           when(
             () => anthropicRepository.chatStream(
@@ -39,7 +39,7 @@ void main() {
             ),
           ).thenAnswer(
             (_) => fakeStream([
-              ChatStreamCompleteEvent(assistantMessage),
+              ChatStreamCompleteEvent([assistantMessage]),
             ]),
           );
         },
@@ -54,9 +54,9 @@ void main() {
           isA<LiveChatState>()
               .having((s) => s.status, 'status', LiveChatStatus.idle)
               .having(
-                (s) => s.assistantMessage,
-                'assistantMessage',
-                assistantMessage,
+                (s) => s.assistantMessages,
+                'assistantMessages',
+                [assistantMessage],
               ),
         ],
       );
@@ -103,7 +103,7 @@ void main() {
             (_) => fakeStream([
               const ChatStreamTextEvent('Hello'),
               const ChatStreamTextEvent(' world'),
-              ChatStreamCompleteEvent(assistantMessage),
+              ChatStreamCompleteEvent([assistantMessage]),
             ]),
           );
         },
@@ -128,9 +128,9 @@ void main() {
           isA<LiveChatState>()
               .having((s) => s.status, 'status', LiveChatStatus.idle)
               .having(
-                (s) => s.assistantMessage,
-                'assistantMessage',
-                assistantMessage,
+                (s) => s.assistantMessages,
+                'assistantMessages',
+                [assistantMessage],
               ),
         ],
       );
@@ -147,7 +147,7 @@ void main() {
           ).thenAnswer(
             (_) => fakeStream([
               const ChatStreamToolCallStartEvent('get_current_datetime'),
-              ChatStreamCompleteEvent(assistantMessage),
+              ChatStreamCompleteEvent([assistantMessage]),
             ]),
           );
         },
@@ -167,9 +167,9 @@ void main() {
           isA<LiveChatState>()
               .having((s) => s.status, 'status', LiveChatStatus.idle)
               .having(
-                (s) => s.assistantMessage,
-                'assistantMessage',
-                assistantMessage,
+                (s) => s.assistantMessages,
+                'assistantMessages',
+                [assistantMessage],
               ),
         ],
       );
@@ -186,7 +186,7 @@ void main() {
           ).thenAnswer(
             (_) => fakeStream([
               const ChatStreamFileOutputEvent('file-123'),
-              ChatStreamCompleteEvent(assistantMessage),
+              ChatStreamCompleteEvent([assistantMessage]),
             ]),
           );
           when(

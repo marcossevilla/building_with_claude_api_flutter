@@ -8,7 +8,7 @@ class LiveChatState {
     this.liveText = '',
     this.liveToolCalls = const [],
     this.citations = const [],
-    this.assistantMessage,
+    this.assistantMessages = const [],
     this.fileImages = const [],
   });
 
@@ -16,7 +16,7 @@ class LiveChatState {
   final String liveText;
   final List<String> liveToolCalls;
   final List<Citation> citations;
-  final InputMessage? assistantMessage;
+  final List<InputMessage> assistantMessages;
   final List<Uint8List> fileImages;
 
   LiveChatState copyWith({
@@ -24,7 +24,7 @@ class LiveChatState {
     String? liveText,
     List<String>? liveToolCalls,
     List<Citation>? citations,
-    InputMessage? assistantMessage,
+    List<InputMessage>? assistantMessages,
     List<Uint8List>? fileImages,
   }) {
     return LiveChatState(
@@ -32,7 +32,7 @@ class LiveChatState {
       liveText: liveText ?? this.liveText,
       liveToolCalls: liveToolCalls ?? this.liveToolCalls,
       citations: citations ?? this.citations,
-      assistantMessage: assistantMessage ?? this.assistantMessage,
+      assistantMessages: assistantMessages ?? this.assistantMessages,
       fileImages: fileImages ?? this.fileImages,
     );
   }

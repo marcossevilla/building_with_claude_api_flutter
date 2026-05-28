@@ -7,25 +7,25 @@ class NormalChatState {
     this.status = NormalChatStatus.idle,
     this.citations = const [],
     this.fileImages = const [],
-    this.assistantMessage,
+    this.assistantMessages = const [],
   });
 
   final NormalChatStatus status;
   final List<Citation> citations;
   final List<Uint8List> fileImages;
-  final InputMessage? assistantMessage;
+  final List<InputMessage> assistantMessages;
 
   NormalChatState copyWith({
     NormalChatStatus? status,
     List<Citation>? citations,
     List<Uint8List>? fileImages,
-    InputMessage? assistantMessage,
+    List<InputMessage>? assistantMessages,
   }) {
     return NormalChatState(
       status: status ?? this.status,
       citations: citations ?? this.citations,
       fileImages: fileImages ?? this.fileImages,
-      assistantMessage: assistantMessage ?? this.assistantMessage,
+      assistantMessages: assistantMessages ?? this.assistantMessages,
     );
   }
 }

@@ -38,7 +38,7 @@ class _NormalChatViewState extends State<NormalChatView> {
         }
 
         if (state.status == NormalChatStatus.idle &&
-            state.assistantMessage != null) {
+            state.assistantMessages.isNotEmpty) {
           scrollController.scrollToBottom();
         }
       },

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:anthropic_repository/anthropic_repository.dart';
 import 'package:building_with_claude_api_flutter/chat/widgets/message_bubble.dart';
@@ -9,8 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../helpers/helpers.dart';
 
 // Known-good 1x1 transparent PNG — avoids image-decode errors in widget tests.
-final _kPngBytes = base64Decode(
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+final Uint8List _kPngBytes = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+'
+  'M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
 );
 
 void main() {
@@ -73,7 +75,7 @@ void main() {
     );
 
     testWidgets(
-      'renders FileAttachmentPreview for user message with container upload block',
+      'renders FileAttachmentPreview for user message with container upload',
       (tester) async {
         final message = InputMessage.userBlocks([
           InputContentBlock.containerUpload(fileId: 'file-123'),
